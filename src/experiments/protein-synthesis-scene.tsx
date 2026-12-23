@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { OrbitControls, Html, Line } from '@react-three/drei';
+import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 
 export interface ProteinSynthesisData {
@@ -255,7 +255,6 @@ export default function ProteinSynthesisSceneComponent({
       <pointLight position={[2, 0, 0]} intensity={step >= 3 ? 0.4 : 0} color="#f97316" />
       <pointLight position={[4, 2, 0]} intensity={step >= 3 ? 0.4 : 0} color="#8b5cf6" />
 
-      <OrbitControls enableDamping dampingFactor={0.05} />
 
       <group ref={groupRef}>
         {/* Step indicator */}

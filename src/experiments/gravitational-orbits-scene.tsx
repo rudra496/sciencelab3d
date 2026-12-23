@@ -4,6 +4,7 @@ import { useRef, useState, useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
+import { calculateOrbitalEccentricity } from "@/utils/physics";
 
 interface GravitationalOrbitsSceneProps {
   onDataChange?: (data: OrbitData) => void;
@@ -201,9 +202,7 @@ export function GravitationalOrbitsSceneComponent({
     // Eccentricity calculation
     const hVec = new THREE.Vector3().crossVectors(state.position, state.velocity);
     const h = hVec.length();
-    const eccentricity = specificEnergy < 0
-      ? Math.sqrt(1 + (2 * specificEnergy * h * h) / (mu * mu))
-      : 1;
+    const eccentricity = calculateOrbitalEccentricity(specificEnergy, h, mu);
 
     const forceMag = (G * starMass * planetMass) / (r1 * r1);
     const totalEnergy = specificEnergy * planetMass;
@@ -222,7 +221,7 @@ export function GravitationalOrbitsSceneComponent({
       const e2 = (v2 * v2) / 2 - mu / r2;
       const h2Vec = new THREE.Vector3().crossVectors(state.position2, state.velocity2);
       const h2 = h2Vec.length();
-      const ecc2 = e2 < 0 ? Math.sqrt(1 + (2 * e2 * h2 * h2) / (mu * mu)) : 1;
+      const ecc2 = calculateOrbitalEccentricity(e2, h2, mu);
       secondPlanetData = {
         distance: r2,
         velocity: v2,
@@ -255,7 +254,7 @@ export function GravitationalOrbitsSceneComponent({
     if (showVectors && velocityArrowRef.current) {
       const velNorm = state.velocity.clone().normalize();
       velocityArrowRef.current.position.copy(state.position);
-      velocityArrowRef.current.scale.set(1, 1, v1 * 0.5);
+      velocityArrowRef.current.scale.set(1, v1 * 0.5, 1);
       velocityArrowRef.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), velNorm);
     }
 
@@ -263,7 +262,7 @@ export function GravitationalOrbitsSceneComponent({
     if (showVectors && forceArrowRef.current) {
       const forceDir = state.position.clone().normalize().negate();
       forceArrowRef.current.position.copy(state.position);
-      forceArrowRef.current.scale.set(1, 1, forceMag * 2);
+      forceArrowRef.current.scale.set(1, forceMag * 2, 1);
       forceArrowRef.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forceDir);
     }
 
@@ -272,14 +271,14 @@ export function GravitationalOrbitsSceneComponent({
       if (velocityArrow2Ref.current) {
         const velNorm2 = state.velocity2.clone().normalize();
         velocityArrow2Ref.current.position.copy(state.position2);
-        velocityArrow2Ref.current.scale.set(1, 1, state.velocity2.length() * 0.5);
+        velocityArrow2Ref.current.scale.set(1, state.velocity2.length() * 0.5, 1);
         velocityArrow2Ref.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), velNorm2);
       }
       if (forceArrow2Ref.current) {
         const forceDir2 = state.position2.clone().normalize().negate();
         forceArrow2Ref.current.position.copy(state.position2);
         const forceMag2 = (G * starMass * secondPlanetMass) / (state.position2.length() ** 2);
-        forceArrow2Ref.current.scale.set(1, 1, forceMag2 * 2);
+        forceArrow2Ref.current.scale.set(1, forceMag2 * 2, 1);
         forceArrow2Ref.current.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), forceDir2);
       }
     }

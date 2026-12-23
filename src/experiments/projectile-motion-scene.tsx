@@ -128,10 +128,19 @@ export function ProjectileMotionSceneComponent({
   // Instanced mesh for ghost markers (performance optimization)
   const ghostInstancedRef = useRef<THREE.InstancedMesh>(null);
   const GHOST_COUNT = 30;
+  const ghostGeometry = useMemo(() => new THREE.SphereGeometry(0.2, 8, 8), []);
+  const ghostMaterial = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.4 }), []);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
 
   // Trail line points (smooth curve instead of dots)
   const trailPointsRef = useRef<[number, number, number][]>([]);
   const MAX_TRAIL_POINTS = 500;
+  const trailGeometry = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 3), 3));
+    geometry.setDrawRange(0, 0);
+    return geometry;
+  }, []);
 
   // Simulation state - ALL in refs for performance
   const simRef = useRef({
@@ -179,8 +188,8 @@ export function ProjectileMotionSceneComponent({
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * arcLength;
       pts.push([
-        Math.cos(Math.PI / 2 - t) * arcRadius,
-        Math.sin(Math.PI / 2 - t) * arcRadius + 0.5,
+        Math.cos(t) * arcRadius,
+        Math.sin(t) * arcRadius + 0.5,
         0
       ]);
     }
@@ -206,13 +215,13 @@ export function ProjectileMotionSceneComponent({
         lastDataUpdate: 0,
       };
       trailPointsRef.current = [];
+      trailGeometry.setDrawRange(0, 0);
       setTargetHit(false);
       if (projectileRef.current) {
         projectileRef.current.position.set(0, 0.5, 0);
       }
       // Reset ghost instances
       if (ghostInstancedRef.current) {
-        const dummy = new THREE.Object3D();
         dummy.position.set(0, -1000, 0); // Hide off-screen
         for (let i = 0; i < GHOST_COUNT; i++) {
           dummy.updateMatrix();
@@ -221,7 +230,7 @@ export function ProjectileMotionSceneComponent({
         ghostInstancedRef.current.instanceMatrix.needsUpdate = true;
       }
     }
-  }, [resetTrigger, angle, velocity]);
+  }, [resetTrigger, angle, velocity, dummy, trailGeometry]);
 
   // Combined useFrame for minimal overhead
   useFrame((_, delta) => {
@@ -239,13 +248,26 @@ export function ProjectileMotionSceneComponent({
 
     if (sim.launched && isPlaying && dt > 0) {
       sim.time += dt;
+      if (!airResistance && sim.time >= predictedTOF) {
+        sim.time = predictedTOF;
+      }
 
       // Physics step
       if (airResistance) {
         const steps = Math.max(1, Math.ceil(dt / 0.004));
         const subDt = dt / steps;
         for (let i = 0; i < steps; i++) {
+          const previousState = { ...sim.state };
           sim.state = rk4Projectile(sim.state, gravity, dragCoefficient, mass, subDt);
+          if (sim.state.y <= 0 && previousState.y > 0) {
+            const crossingFraction = previousState.y / (previousState.y - sim.state.y);
+            sim.state.x = previousState.x + (sim.state.x - previousState.x) * crossingFraction;
+            sim.state.y = 0;
+            sim.state.vx = previousState.vx + (sim.state.vx - previousState.vx) * crossingFraction;
+            sim.state.vy = previousState.vy + (sim.state.vy - previousState.vy) * crossingFraction;
+            sim.time = sim.time - dt + subDt * (i + crossingFraction);
+            break;
+          }
         }
       } else {
         // Analytical solution (exact)
@@ -275,6 +297,10 @@ export function ProjectileMotionSceneComponent({
         if (trailPointsRef.current.length > MAX_TRAIL_POINTS) {
           trailPointsRef.current.shift();
         }
+        const trailPositions = trailGeometry.getAttribute("position") as THREE.BufferAttribute;
+        trailPointsRef.current.forEach((point, index) => trailPositions.setXYZ(index, ...point));
+        trailPositions.needsUpdate = true;
+        trailGeometry.setDrawRange(0, trailPointsRef.current.length);
       }
 
       // Ghost markers every 0.5s (using instanced mesh)
@@ -290,7 +316,6 @@ export function ProjectileMotionSceneComponent({
 
       // Update ghost instances
       if (ghostInstancedRef.current && showGhostMarkers) {
-        const dummy = new THREE.Object3D();
         // Calculate ghost positions based on time intervals
         for (let i = 0; i < sim.ghostCount; i++) {
           const ghostTime = (i + 1) * 0.5;
@@ -510,23 +535,17 @@ export function ProjectileMotionSceneComponent({
       )}
 
       {/* ====== TRAIL (smooth curve) ====== */}
-      {showTrail && trailPointsRef.current.length > 1 && (
-        <Line
-          points={trailPointsRef.current}
-          color="#60a5fa"
-          lineWidth={3}
-          opacity={0.8}
-        />
-      )}
+      <line geometry={trailGeometry} visible={showTrail} frustumCulled={false}>
+        <lineBasicMaterial color="#60a5fa" transparent opacity={0.8} />
+      </line>
 
       {/* ====== GHOST MARKERS (instanced) ====== */}
-      {showGhostMarkers && (
-        <instancedMesh
-          ref={ghostInstancedRef}
-          args={[new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.4 }), GHOST_COUNT]}
-          position={[0, 0, 0]}
-        />
-      )}
+      <instancedMesh
+        ref={ghostInstancedRef}
+        args={[ghostGeometry, ghostMaterial, GHOST_COUNT]}
+        position={[0, 0, 0]}
+        visible={showGhostMarkers}
+      />
 
       {/* ====== TARGET ====== */}
       <TargetAssembly position={[targetDistance, 0, 0]} isHit={targetHit} />

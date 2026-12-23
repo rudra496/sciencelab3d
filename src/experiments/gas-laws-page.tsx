@@ -25,7 +25,6 @@ export default function GasLawsPage() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [simulationSpeed, setSimulationSpeed] = useState(1);
   const [resetTrigger, setResetTrigger] = useState(0);
-  const [timeElapsed, setTimeElapsed] = useState(0);
 
   // Physics
   const [temperature, setTemperature] = useState(300);
@@ -37,7 +36,6 @@ export default function GasLawsPage() {
     setResetTrigger((n) => n + 1);
     setIsPlaying(true);
     setSimulationSpeed(1);
-    setTimeElapsed(0);
   };
 
   // === PARAMETER CONTROLS ===
@@ -122,6 +120,9 @@ export default function GasLawsPage() {
           temperature={temperature}
           volume={volume}
           numParticles={numParticles}
+          isPlaying={isPlaying}
+          simulationSpeed={simulationSpeed}
+          resetTrigger={resetTrigger}
         />
       </ExperimentContainer>
 
@@ -132,7 +133,7 @@ export default function GasLawsPage() {
         onReset={handleReset}
         speed={simulationSpeed}
         onSpeedChange={setSimulationSpeed}
-        timeElapsed={timeElapsed}
+        timeElapsed={data?.elapsedTime ?? 0}
       />
 
       {/* Parameter Controls - Toggleable */}

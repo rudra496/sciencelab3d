@@ -494,7 +494,7 @@ export function TrigonometrySceneComponent({
               <Line
                 points={waveHistoryRef.current.map((h, i) => [
                   -5 + (i / Math.max(waveHistoryRef.current.length - 1, 1)) * 10,
-                  h.cos * 0.7,
+                  h.cos,
                   0
                 ])}
                 color="#22c55e"

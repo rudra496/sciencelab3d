@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { OrbitControls, Html } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 
 export interface CellStructureData {
@@ -134,7 +134,6 @@ export default function CellStructureSceneComponent({
       <directionalLight position={[10, 10, 5]} intensity={0.8} />
       <pointLight position={[-5, -5, -5]} intensity={0.3} color="#06d6a0" />
 
-      <OrbitControls enableDamping dampingFactor={0.05} />
 
       <group ref={groupRef}>
         <group ref={cellRef}>

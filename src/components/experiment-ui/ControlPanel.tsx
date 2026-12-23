@@ -45,12 +45,10 @@ export function ControlPanel({
   const [isDragging, setIsDragging] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  // Responsive positioning
-  const [position, setPosition] = useState(() => {
-    if (typeof window === "undefined") return { x: 20, y: 80 };
-    const isSmallScreen = window.innerWidth < 768;
-    return initialPosition || (isSmallScreen ? { x: 10, y: 70 } : { x: 20, y: 80 });
-  });
+  // Keep the first render identical between the server and browser.
+  const [position, setPosition] = useState({ x: 20, y: 80 });
+  const initialPositionRef = useRef(initialPosition);
+  const positionInitializedRef = useRef(false);
 
   const dragOffset = useRef({ x: 0, y: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
@@ -60,10 +58,20 @@ export function ControlPanel({
   useEffect(() => {
     const checkMobile = () => {
       const mobile = window.innerWidth < 768;
+      const isInitialPosition = !positionInitializedRef.current;
+      positionInitializedRef.current = true;
       setIsMobile(mobile);
-      if (mobile && !initialPosition) {
-        setPosition({ x: 10, y: 70 });
-      }
+      setPosition((current) => {
+        const requested = isInitialPosition
+          ? initialPositionRef.current || (mobile ? { x: 10, y: 70 } : { x: 20, y: 80 })
+          : current;
+        const panelWidth = panelRef.current?.offsetWidth || (mobile ? window.innerWidth - 20 : 320);
+        const panelHeight = panelRef.current?.offsetHeight || 400;
+        return {
+          x: Math.max(0, Math.min(requested.x, Math.max(0, window.innerWidth - panelWidth))),
+          y: Math.max(0, Math.min(requested.y, Math.max(0, window.innerHeight - panelHeight))),
+        };
+      });
     };
 
     checkMobile();

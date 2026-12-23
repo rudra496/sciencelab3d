@@ -4,6 +4,7 @@ import { useRef, useMemo, useEffect, useState, useCallback } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
+import { calculateFourierHarmonicAmplitude } from "@/utils/math";
 
 export interface FourierTransformData {
   currentAmplitude: number;
@@ -138,17 +139,19 @@ export function FourierTransformSceneComponent({
 
     for (let h = 1; h <= harmonics; h++) {
       const color = new THREE.Color().setHSL((h * 0.15) % 1, 0.8, 0.5).getStyle();
+      const amplitude = calculateFourierHarmonicAmplitude(waveformType, h);
+      if (amplitude === 0) continue;
       const points: [number, number, number][] = [];
 
       for (let i = 0; i <= 200; i++) {
         const x = (i - 100) * 0.1;
-        const y = (1 / h) * Math.sin(h * frequency * x);
+        const y = amplitude * Math.sin(h * frequency * x);
         points.push([x, y, 0]);
       }
       waves.push({ harmonic: h, color, points });
     }
     return waves;
-  }, [harmonicCount, frequency]);
+  }, [harmonicCount, frequency, waveformType]);
 
   // Frequency spectrum visualization
   const spectrumBars = useMemo(() => {
@@ -156,11 +159,7 @@ export function FourierTransformSceneComponent({
     const harmonics = Math.min(harmonicCount, 8);
 
     for (let h = 1; h <= harmonics; h++) {
-      const amplitude = waveformType === "square" && h % 2 === 1
-        ? (4 / Math.PI) * (1 / h)
-        : waveformType === "triangle" && h % 2 === 1
-        ? Math.abs((8 / (Math.PI * Math.PI)) / (h * h))
-        : 1 / h;
+      const amplitude = calculateFourierHarmonicAmplitude(waveformType, h);
 
       bars.push({
         harmonic: h,

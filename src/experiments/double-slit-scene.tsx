@@ -70,6 +70,7 @@ export function DoubleSlitSceneComponent({
   const timeRef = useRef(0);
   const lastParticleTimeRef = useRef(0);
   const totalParticlesRef = useRef(0);
+  const frameCountRef = useRef(0);
 
   // Scene setup
   const sourcePos = useMemo(() => new THREE.Vector3(-12, 0, 0), []);
@@ -77,8 +78,14 @@ export function DoubleSlitSceneComponent({
   const screenX = 12;
   const screenHeight = 16;
 
-  const [particlePositions, setParticlePositions] = useState<Float32Array>(new Float32Array(500 * 3));
-  const [screenIntensities, setScreenIntensities] = useState<Float32Array>(new Float32Array(300));
+  const particlePositions = useMemo(() => new Float32Array(500 * 3), []);
+  const particleGeometry = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+    return geometry;
+  }, [particlePositions]);
+  const screenIntensitiesRef = useRef(new Float32Array(300));
+  const [screenIntensities, setScreenIntensities] = useState<Float32Array>(() => new Float32Array(300));
 
   /**
    * Calculate the double-slit intensity at screen position y
@@ -162,10 +169,13 @@ export function DoubleSlitSceneComponent({
       timeRef.current = 0;
       lastParticleTimeRef.current = 0;
       totalParticlesRef.current = 0;
-      setParticlePositions(new Float32Array(500 * 3));
+      particlePositions.fill(0);
+      particleGeometry.setDrawRange(0, 0);
+      (particleGeometry.getAttribute("position") as THREE.BufferAttribute).needsUpdate = true;
+      screenIntensitiesRef.current.fill(0);
       setScreenIntensities(new Float32Array(300));
     }
-  }, [resetTrigger]);
+  }, [resetTrigger, particleGeometry, particlePositions]);
 
   useFrame((_, delta) => {
     if (!isPlaying) return;
@@ -195,7 +205,8 @@ export function DoubleSlitSceneComponent({
       lastParticleTimeRef.current = timeRef.current;
     }
 
-    const positions = new Float32Array(500 * 3);
+    const positions = particlePositions;
+    positions.fill(0);
     let idx = 0;
 
     // Update all particles
@@ -204,7 +215,7 @@ export function DoubleSlitSceneComponent({
       if (!p.active) continue;
 
       // Move particle
-      p.position.add(p.velocity.clone().multiplyScalar(dt));
+      p.position.addScaledVector(p.velocity, dt);
       p.progress = (p.position.x - sourcePos.x) / (screenX - sourcePos.x);
 
       // Check if passed barrier (slits)
@@ -261,16 +272,19 @@ export function DoubleSlitSceneComponent({
       }
     }
 
-    setParticlePositions(positions);
+    const positionAttribute = particleGeometry.getAttribute("position") as THREE.BufferAttribute;
+    positionAttribute.needsUpdate = true;
+    particleGeometry.setDrawRange(0, idx);
 
     // Update screen intensity visualization
-    const intensities = new Float32Array(300);
+    const intensities = screenIntensitiesRef.current;
     for (let i = 0; i < 300; i++) {
       if (maxHitsRef.current > 0) {
         intensities[i] = screenHitsRef.current[i] / maxHitsRef.current;
       }
     }
-    setScreenIntensities(intensities);
+    frameCountRef.current++;
+    if (frameCountRef.current % 8 === 0) setScreenIntensities(intensities.slice());
   });
 
   // Theoretical intensity curve for comparison
@@ -416,19 +430,17 @@ export function DoubleSlitSceneComponent({
       </group>
 
       {/* Flying particles */}
-      {showParticles && (
-        <points geometry={new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(particlePositions, 3))}>
-          <pointsMaterial
-            size={0.12}
-            color={wavelengthHex}
-            transparent
-            opacity={0.95}
-            sizeAttenuation
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </points>
-      )}
+      <points geometry={particleGeometry} visible={showParticles} frustumCulled={false}>
+        <pointsMaterial
+          size={0.12}
+          color={wavelengthHex}
+          transparent
+          opacity={0.95}
+          sizeAttenuation
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </points>
 
       {/* Theoretical intensity curve (for comparison) */}
       {showWaveView && (

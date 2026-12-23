@@ -51,13 +51,11 @@ export default function ProjectileMotionPage() {
   const [isPlaying, setIsPlaying] = useState(true);
   const [simulationSpeed, setSimulationSpeed] = useState(1);
   const [hasLaunched, setHasLaunched] = useState(false);
-  const [timeElapsed, setTimeElapsed] = useState(0);
 
   const handleLaunch = () => {
     setHasLaunched(true);
     setResetTrigger((n) => n + 1);
     setIsPlaying(true);
-    setTimeElapsed(0);
   };
 
   const handleReset = () => {
@@ -66,7 +64,6 @@ export default function ProjectileMotionPage() {
     setIsPlaying(true);
     setSimulationSpeed(1);
     setData(null);
-    setTimeElapsed(0);
   };
 
   const updateConfig = (key: keyof ProjectileConfig, value: any) => {
@@ -265,7 +262,7 @@ export default function ProjectileMotionPage() {
         onReset={handleReset}
         speed={simulationSpeed}
         onSpeedChange={setSimulationSpeed}
-        timeElapsed={timeElapsed}
+        timeElapsed={data?.flightTime ?? 0}
       />
 
       {/* Parameter Controls - Toggleable */}

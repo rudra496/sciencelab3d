@@ -132,7 +132,10 @@ export function DopplerSceneComponent({
         shiftType = "none";
       } else if (sourceVelTowardObserver > 0) {
         // Source moving toward observer: blueshift
-        observedFreq = sourceFrequency * (waveSpeed / (waveSpeed - sourceVelTowardObserver));
+        const denominator = waveSpeed - sourceVelTowardObserver;
+        observedFreq = denominator > 0
+          ? sourceFrequency * (waveSpeed / denominator)
+          : 0;
         shiftType = "blueshift";
       } else {
         // Source moving away from observer: redshift

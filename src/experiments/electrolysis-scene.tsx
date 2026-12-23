@@ -167,7 +167,7 @@ export function ElectrolysisSceneComponent({
 
       if (bubble.active) {
         const speed = voltage / 6;
-        bubble.position.add(bubble.velocity.clone().multiplyScalar(dt * speed));
+        bubble.position.addScaledVector(bubble.velocity, dt * speed);
 
         // Add wobble for realism
         bubble.position.x += Math.sin(time * 4 + i) * 0.003;

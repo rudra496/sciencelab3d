@@ -313,10 +313,10 @@ export default function ElectromagneticPage() {
         </div>
         <DataGrid
           data={{
-            electricField: { value: data.electricField, unit: "N/C", color: "#f59e0b", decimals: 2 },
-            potential: { value: data.potential, unit: "V", color: "#8b5cf6", decimals: 2 },
-            fieldX: { value: data.fieldX, unit: "N/C", color: "#ef4444", decimals: 2 },
-            fieldY: { value: data.fieldY, unit: "N/C", color: "#22c55e", decimals: 2 },
+            electricField: { value: data.electricField, unit: "kN/C", color: "#f59e0b", decimals: 2 },
+            potential: { value: data.potential, unit: "kV", color: "#8b5cf6", decimals: 2 },
+            fieldX: { value: data.fieldX, unit: "kN/C", color: "#ef4444", decimals: 2 },
+            fieldY: { value: data.fieldY, unit: "kN/C", color: "#22c55e", decimals: 2 },
           }}
           columns={2}
         />
@@ -339,7 +339,7 @@ export default function ElectromagneticPage() {
                 </span>
                 <div className="text-right">
                   <div className="font-semibold" style={{ color: "#ec4899" }}>
-                    F = {force.force.toFixed(3)} N
+                    F = {force.force.toFixed(3)} mN
                   </div>
                   <div className="text-xs text-gray-500">
                     d = {force.distance.toFixed(2)} m

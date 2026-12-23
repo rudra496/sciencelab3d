@@ -151,6 +151,7 @@ export default function NaturalSelectionPage() {
         title="Natural Selection"
         description="Watch evolution in action: environment changes favor different traits, and survivors pass on their genes"
         cameraPosition={[0, 8, 12]}
+        maxPolarAngle={Math.PI / 2.5}
         backgroundColor="#0a0a0f"
         controls={null}
         dataPanel={dataPanel}

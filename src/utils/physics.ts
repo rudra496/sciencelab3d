@@ -8,17 +8,17 @@
 // ============================================
 
 export const PHYSICS_CONSTANTS = {
-  G: 6.674e-11, // Gravitational constant (m³/kg·s²)
-  g: 9.81, // Standard gravity (m/s²)
+  G: 6.67430e-11, // Gravitational constant (m³/kg·s²)
+  g: 9.80665, // Standard gravity (m/s²)
   c: 299792458, // Speed of light (m/s)
-  R: 8.314, // Universal gas constant (J/mol·K)
-  k_B: 1.381e-23, // Boltzmann constant (J/K)
-  h: 6.626e-34, // Planck constant (J·s)
-  e: 1.602e-19, // Elementary charge (C)
-  m_e: 9.109e-31, // Electron mass (kg)
-  m_p: 1.673e-27, // Proton mass (kg)
-  epsilon_0: 8.854e-12, // Vacuum permittivity (F/m)
-  mu_0: 4 * Math.PI * 1e-7, // Vacuum permeability (H/m)
+  R: 8.31446261815324, // Universal gas constant (J/mol·K)
+  k_B: 1.380649e-23, // Boltzmann constant (J/K)
+  h: 6.62607015e-34, // Planck constant (J·s)
+  e: 1.602176634e-19, // Elementary charge (C)
+  m_e: 9.1093837139e-31, // Electron mass (kg)
+  m_p: 1.67262192595e-27, // Proton mass (kg)
+  epsilon_0: 8.8541878188e-12, // Vacuum permittivity (F/m)
+  mu_0: 1.25663706127e-6, // Vacuum permeability (H/m)
 } as const;
 
 // ============================================
@@ -34,6 +34,73 @@ export const PHYSICS_CONSTANTS = {
  */
 export function calculatePendulumPeriod(L: number, g: number = PHYSICS_CONSTANTS.g): number {
   return 2 * Math.PI * Math.sqrt(L / g);
+}
+
+/** Calculate the exact large-angle pendulum period using the arithmetic-geometric mean. */
+export function calculatePendulumLargeAnglePeriod(L: number, g: number, theta0: number): number {
+  if (!Number.isFinite(L) || !Number.isFinite(g) || !Number.isFinite(theta0) || L <= 0 || g <= 0) {
+    return 0;
+  }
+
+  const amplitude = Math.abs(theta0);
+  if (amplitude >= Math.PI) return Number.POSITIVE_INFINITY;
+
+  let arithmeticMean = 1;
+  let geometricMean = Math.cos(amplitude / 2);
+  for (let iteration = 0; iteration < 32; iteration++) {
+    const nextArithmeticMean = (arithmeticMean + geometricMean) / 2;
+    const nextGeometricMean = Math.sqrt(arithmeticMean * geometricMean);
+    arithmeticMean = nextArithmeticMean;
+    geometricMean = nextGeometricMean;
+    if (Math.abs(arithmeticMean - geometricMean) <= Number.EPSILON * arithmeticMean) break;
+  }
+
+  return (2 * Math.PI * Math.sqrt(L / g)) / arithmeticMean;
+}
+
+/** Calculate orbital eccentricity from specific orbital energy and angular momentum. */
+export function calculateOrbitalEccentricity(specificEnergy: number, angularMomentum: number, mu: number): number {
+  if (!Number.isFinite(specificEnergy) || !Number.isFinite(angularMomentum) || !Number.isFinite(mu) || mu <= 0) {
+    return 0;
+  }
+  return Math.sqrt(Math.max(0, 1 + (2 * specificEnergy * angularMomentum ** 2) / mu ** 2));
+}
+
+export function calculateVerticalSpringSystemEnergy(
+  displacements: readonly number[],
+  velocities: readonly number[],
+  mass: number,
+  springConstant: number,
+  gravity: number = PHYSICS_CONSTANTS.g
+): { kinetic: number; springPotential: number; gravitationalPotential: number; total: number } {
+  if (
+    displacements.length === 0 || displacements.length !== velocities.length ||
+    ![mass, springConstant, gravity, ...displacements, ...velocities].every(Number.isFinite) ||
+    mass <= 0 || springConstant <= 0 || gravity < 0
+  ) {
+    return { kinetic: 0, springPotential: 0, gravitationalPotential: 0, total: 0 };
+  }
+
+  const count = displacements.length;
+  let kinetic = 0;
+  let springPotential = 0;
+  let gravitationalPotential = 0;
+  for (let i = 0; i < count; i++) {
+    kinetic += 0.5 * mass * velocities[i] ** 2;
+    gravitationalPotential += mass * gravity * displacements[i];
+    const equilibriumStretch = ((count - i) * mass * gravity) / springConstant;
+    const extension = i === 0
+      ? equilibriumStretch - displacements[i]
+      : equilibriumStretch + displacements[i - 1] - displacements[i];
+    springPotential += 0.5 * springConstant * extension ** 2;
+  }
+
+  return {
+    kinetic,
+    springPotential,
+    gravitationalPotential,
+    total: kinetic + springPotential + gravitationalPotential,
+  };
 }
 
 /**
@@ -180,6 +247,10 @@ export function calculateProjectileVelocityWithDrag(
   const vx0 = v0 * Math.cos(theta);
   const vy0 = v0 * Math.sin(theta);
 
+  if (dragCoeff === 0) {
+    return { vx: vx0, vy: vy0 - g * t };
+  }
+
   // Simplified drag model
   const vx = vx0 * Math.exp(-dragCoeff * t);
   const vy = (vy0 + g / dragCoeff) * Math.exp(-dragCoeff * t) - g / dragCoeff;
@@ -302,6 +373,18 @@ export function calculateGasRMS(
   return Math.sqrt((3 * R * T) / molarMass);
 }
 
+/** Calculate the mean molecular speed for an ideal Maxwell-Boltzmann gas. */
+export function calculateGasAverageSpeed(
+  T: number,
+  molarMass: number,
+  R: number = PHYSICS_CONSTANTS.R
+): number {
+  if (!Number.isFinite(T) || !Number.isFinite(molarMass) || !Number.isFinite(R) || T < 0 || molarMass <= 0 || R <= 0) {
+    return 0;
+  }
+  return Math.sqrt((8 * R * T) / (Math.PI * molarMass));
+}
+
 // ============================================
 // WAVE PHYSICS
 // ============================================
@@ -337,7 +420,12 @@ export function calculateWavelength(waveSpeed: number, frequency: number): numbe
  * @returns Observed frequency (Hz)
  */
 export function calculateDopplerFrequency(f: number, v: number, vs: number): number {
-  return f * (v / (v + vs));
+  if (!Number.isFinite(f) || !Number.isFinite(v) || !Number.isFinite(vs) || f <= 0 || v <= 0) {
+    return 0;
+  }
+  const denominator = v + vs;
+  if (denominator <= 0) return 0;
+  return f * (v / denominator);
 }
 
 /**
@@ -583,7 +671,10 @@ export function calculateAngularMomentum(
   r: { x: number; y: number; z: number },
   v: { x: number; y: number; z: number }
 ): number {
-  return Math.abs(r.x * v.z - r.z * v.x);
+  const lx = r.y * v.z - r.z * v.y;
+  const ly = r.z * v.x - r.x * v.z;
+  const lz = r.x * v.y - r.y * v.x;
+  return Math.hypot(lx, ly, lz);
 }
 
 // ============================================

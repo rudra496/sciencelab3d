@@ -4,6 +4,7 @@ import { useRef, useMemo, useState, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Line } from "@react-three/drei";
+import { calculateTitrationPH } from "@/utils/chemistry";
 
 export interface TitrationData {
   dropsAdded: number;
@@ -35,9 +36,9 @@ export interface TitrationSceneProps {
 }
 
 // Acid-base dissociation constants
-const ACID_PROPERTIES: Record<string, { Ka: number; pKa: number; strength: string }> = {
-  HCl: { Ka: 1e7, pKa: -7, strength: "Strong Acid" },
-  CH3COOH: { Ka: 1.8e-5, pKa: 4.76, strength: "Weak Acid" },
+const ACID_PROPERTIES: Record<string, { strength: string }> = {
+  HCl: { strength: "Strong Acid" },
+  CH3COOH: { strength: "Weak Acid" },
 };
 
 const BASE_PROPERTIES: Record<string, { strength: string }> = {
@@ -45,62 +46,6 @@ const BASE_PROPERTIES: Record<string, { strength: string }> = {
   KOH: { strength: "Strong Base" },
 };
 
-/**
- * Calculate pH for titration using appropriate chemistry
- */
-function calculateTitrationPH(
-  volumeAdded: number,
-  acidVolume: number,
-  acidConc: number,
-  baseConc: number,
-  acidType: string
-): number {
-  const acidProps = ACID_PROPERTIES[acidType];
-  const initialMolesAcid = acidVolume * acidConc / 1000;
-  const molesBaseAdded = volumeAdded * baseConc / 1000;
-  const totalVolume = acidVolume + volumeAdded;
-
-  if (acidType === "HCl") {
-    // Strong acid - strong base titration
-    if (molesBaseAdded < initialMolesAcid) {
-      // Before equivalence - excess H+
-      const excessH = (initialMolesAcid - molesBaseAdded) / totalVolume * 1000;
-      return -Math.log10(Math.max(excessH, 1e-14));
-    } else if (Math.abs(molesBaseAdded - initialMolesAcid) < 0.00001) {
-      // At equivalence
-      return 7.0;
-    } else {
-      // After equivalence - excess OH-
-      const excessOH = (molesBaseAdded - initialMolesAcid) / totalVolume * 1000;
-      const pOH = -Math.log10(Math.max(excessOH, 1e-14));
-      return 14 - pOH;
-    }
-  } else {
-    // Weak acid - strong base titration (acetic acid)
-    if (molesBaseAdded === 0) {
-      // Initial pH of weak acid
-      const hConc = Math.sqrt(acidProps.Ka * acidConc);
-      return -Math.log10(Math.max(hConc, 1e-14));
-    } else if (molesBaseAdded < initialMolesAcid) {
-      // Buffer region - Henderson-Hasselbalch
-      const molesAcidRemaining = initialMolesAcid - molesBaseAdded;
-      const ratio = molesBaseAdded / molesAcidRemaining;
-      return acidProps.pKa + Math.log10(Math.max(ratio, 0.001));
-    } else if (Math.abs(molesBaseAdded - initialMolesAcid) < 0.00001) {
-      // At equivalence - hydrolysis of conjugate base
-      const saltConc = initialMolesAcid / totalVolume * 1000;
-      const Kb = 1e-14 / acidProps.Ka;
-      const ohConc = Math.sqrt(Kb * saltConc);
-      const pOH = -Math.log10(Math.max(ohConc, 1e-14));
-      return 14 - pOH;
-    } else {
-      // After equivalence - excess OH- dominates
-      const excessOH = (molesBaseAdded - initialMolesAcid) / totalVolume * 1000;
-      const pOH = -Math.log10(Math.max(excessOH, 1e-14));
-      return 14 - pOH;
-    }
-  }
-}
 
 /**
  * Generate full titration curve for visualization
