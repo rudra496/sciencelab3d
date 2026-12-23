@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { OrbitControls, Html, Line } from '@react-three/drei';
+import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 
 export interface DNAReplicationData {
@@ -246,7 +246,6 @@ export default function DNAReplicationSceneComponent({
       <pointLight position={[0, 0, 0]} intensity={step === 2 ? 0.4 : 0} color="#8b5cf6" />
       <pointLight position={[0, 0, 0]} intensity={step === 3 ? 0.5 : 0} color="#22c55e" />
 
-      <OrbitControls enableDamping dampingFactor={0.05} />
 
       <group ref={groupRef}>
         {/* Main step indicator */}

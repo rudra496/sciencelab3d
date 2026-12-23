@@ -4,13 +4,16 @@ import { useRef, useMemo, useState, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Line } from "@react-three/drei";
-import { calculateGasPressure, calculateGasAverageKE, calculateGasRMS } from "@/utils/physics";
+import { calculateGasPressure, calculateGasAverageKE, calculateGasRMS, calculateGasAverageSpeed } from "@/utils/physics";
 
 interface GasLawsSceneProps {
   onDataChange?: (data: GasData) => void;
   temperature?: number;
   volume?: number;
   numParticles?: number;
+  isPlaying?: boolean;
+  simulationSpeed?: number;
+  resetTrigger?: number;
 }
 
 export interface GasData {
@@ -20,6 +23,7 @@ export interface GasData {
   rmsSpeed: number;
   pvValue: number;
   nrtValue: number;
+  elapsedTime: number;
 }
 
 interface Particle {
@@ -31,7 +35,10 @@ export function GasLawsSceneComponent({
   onDataChange,
   temperature = 300,
   volume = 4,
-  numParticles = 100
+  numParticles = 100,
+  isPlaying = true,
+  simulationSpeed = 1,
+  resetTrigger,
 }: GasLawsSceneProps) {
   const particlesRef = useRef<THREE.InstancedMesh>(null);
   const pistonRef = useRef<THREE.Mesh>(null);
@@ -40,7 +47,7 @@ export function GasLawsSceneComponent({
   const physicsRef = useRef({
     particles: [] as Particle[],
     frameCount: 0,
-    totalSpeed: 0,
+    elapsedTime: 0,
     pressure: 0,
     avgSpeed: 0,
     avgKE: 0,
@@ -67,6 +74,10 @@ export function GasLawsSceneComponent({
     physicsRef.current.particles = particles;
   }, []);
 
+  useEffect(() => {
+    physicsRef.current.elapsedTime = 0;
+  }, [resetTrigger]);
+
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const [data, setData] = useState<GasData>({
     pressure: 0,
@@ -75,6 +86,7 @@ export function GasLawsSceneComponent({
     rmsSpeed: 0,
     pvValue: 0,
     nrtValue: 0,
+    elapsedTime: 0,
   });
 
   const speedFactor = Math.sqrt(temperature / 300);
@@ -92,11 +104,11 @@ export function GasLawsSceneComponent({
 
   useFrame((_, delta) => {
     if (!particlesRef.current) return;
-    const dt = Math.min(delta, 0.02) * speedFactor;
+    const frameDelta = Math.min(delta, 0.02);
+    const dt = isPlaying ? frameDelta * simulationSpeed * speedFactor : 0;
     const physics = physicsRef.current;
+    if (isPlaying) physics.elapsedTime += frameDelta * simulationSpeed;
 
-    let totalSpeed = 0;
-    let maxSpeed = 0;
     const particleCount = numParticles;
 
     // Pre-calculate max expected speed for color scaling
@@ -106,7 +118,7 @@ export function GasLawsSceneComponent({
 
     for (let i = 0; i < particleCount; i++) {
       const p = physics.particles[i];
-      p.position.add(p.velocity.clone().multiplyScalar(dt * 5));
+      p.position.addScaledVector(p.velocity, dt * 5);
 
       const half = boxSize / 2;
       if (p.position.x > half) { p.position.x = half; p.velocity.x *= -1; }
@@ -117,8 +129,6 @@ export function GasLawsSceneComponent({
       if (p.position.z < -half) { p.position.z = -half; p.velocity.z *= -1; }
 
       const speed = p.velocity.length();
-      totalSpeed += speed;
-      maxSpeed = Math.max(maxSpeed, speed);
 
       dummy.position.copy(p.position);
       dummy.scale.set(0.15, 0.15, 0.15);
@@ -155,12 +165,12 @@ export function GasLawsSceneComponent({
 
     // Calculate physics values
     const moles = particleCount / 1000;
-    const pressure = calculateGasPressure(moles, 8.314, temperature, volume);
+    const volumeCubicMeters = volume / 1000;
+    const pressure = calculateGasPressure(moles, 8.314, temperature, volumeCubicMeters);
     const avgKE = calculateGasAverageKE(temperature);
     const rmsSpeed = calculateGasRMS(temperature, 0.029);
-    const avgSpeed = totalSpeed / particleCount;
+    const avgSpeed = calculateGasAverageSpeed(temperature, 0.029);
 
-    physics.totalSpeed = totalSpeed;
     physics.pressure = pressure;
     physics.avgSpeed = avgSpeed;
     physics.avgKE = avgKE;
@@ -174,8 +184,9 @@ export function GasLawsSceneComponent({
         avgSpeed,
         avgKE,
         rmsSpeed,
-        pvValue: pressure * volume,
+        pvValue: pressure * volumeCubicMeters,
         nrtValue: moles * 8.314 * temperature,
+        elapsedTime: physics.elapsedTime,
       };
       setData(newData);
       onDataChange?.(newData);
@@ -188,7 +199,7 @@ export function GasLawsSceneComponent({
     const R = 8.314;
     const n = numParticles / 1000;
     for (let v = 1; v <= 10; v += 0.5) {
-      const p = (n * R * temperature) / v;
+      const p = (n * R * temperature) / (v / 1000);
       points.push(new THREE.Vector3(v * 0.3 - 1.5, (p / 5000) * 2 - 1, 0));
     }
     return points;
@@ -198,7 +209,7 @@ export function GasLawsSceneComponent({
   const currentPoint = useMemo(() => {
     const R = 8.314;
     const n = numParticles / 1000;
-    const p = (n * R * temperature) / volume;
+    const p = (n * R * temperature) / (volume / 1000);
     return new THREE.Vector3(volume * 0.3 - 1.5, (p / 5000) * 2 - 1, 0);
   }, [temperature, volume, numParticles]);
 

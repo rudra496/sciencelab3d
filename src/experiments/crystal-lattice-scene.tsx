@@ -132,7 +132,7 @@ export function CrystalLatticeSceneComponent({
     if (!showBonds) return [];
 
     const bonds: { start: [number, number, number]; end: [number, number, number] }[] = [];
-    const maxDistance = latticeType === "diamond" ? 1.8 : 1.5;
+    const maxDistance = latticeType === "diamond" ? 0.9 : latticeType === "BCC" ? 1.8 : latticeType === "HCP" ? 2.1 : 1.5;
 
     for (let i = 0; i < atomPositions.length; i++) {
       for (let j = i + 1; j < atomPositions.length; j++) {

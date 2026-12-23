@@ -4,6 +4,7 @@ import { useRef, useMemo, useEffect, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Line } from "@react-three/drei";
+import { formatElectronConfiguration } from "@/utils/chemistry";
 
 // Element data for Z=1 to 20 (Hydrogen to Calcium)
 const ELEMENTS: Record<number, { name: string; symbol: string; massNumber: number }> = {
@@ -243,17 +244,12 @@ export function AtomicStructureSceneComponent({
         count,
       }));
 
-      const configStrings = electronConfig.map((count, idx) => {
-        if (count === 0) return null;
-        return `${idx + 1}s${count}`; // Simplified notation
-      }).filter(Boolean) as string[];
-
       onDataChange({
         elementName: elementData.name,
         symbol: elementData.symbol,
         atomicNumber: protons,
         massNumber: elementData.massNumber,
-        electronConfig: configStrings.join(" "),
+        electronConfig: formatElectronConfiguration(protons),
         shellElectrons: shellElectronsData,
       });
     }

@@ -4,6 +4,7 @@ import { useRef, useMemo, useState, useCallback } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
+import { calculateMidpointIntegral } from "@/utils/math";
 
 export interface CalculusData {
   x: number;
@@ -84,7 +85,7 @@ export function CalculusSceneComponent({
       f: (x: number) => Math.exp(x * 0.3) * 0.3 - 1,
       df: (x: number) => Math.exp(x * 0.3) * 0.09,
       color: "#f59e0b",
-      integral: (x: number) => (Math.exp(x * 0.3) * 0.3 / 0.3) * x - x,
+      integral: (x: number) => Math.exp(x * 0.3) - x,
     },
   }), []);
 
@@ -114,16 +115,8 @@ export function CalculusSceneComponent({
 
   // Calculate approximate integral (area under curve from 0 to x) using Riemann sum
   const calculateIntegral = useCallback((x: number) => {
-    let sum = 0;
     const steps = showRiemann ? riemannRects : 100;
-    const dx = Math.abs(x) / steps;
-    const startX = x < 0 ? x : 0;
-
-    for (let i = 0; i < steps; i++) {
-      const xi = startX + i * dx + dx / 2;
-      sum += Math.abs(currentFunc.f(xi)) * dx;
-    }
-    return sum;
+    return calculateMidpointIntegral((xi) => currentFunc.f(xi), x, steps);
   }, [currentFunc, showRiemann, riemannRects]);
 
   // Generate Riemann sum rectangles
@@ -133,13 +126,14 @@ export function CalculusSceneComponent({
     const rects: { x: number; y: number; width: number; height: number }[] = [];
     const x = currentXRef.current;
     const steps = riemannRects;
+    if (x === 0 || steps <= 0) return rects;
     const dx = Math.abs(x) / steps;
     const startX = x < 0 ? x : 0;
 
     for (let i = 0; i < steps; i++) {
       const xi = startX + i * dx;
-      const height = currentFunc.f(xi + dx / 2);
-      if (height > -5) {
+      const height = Math.sign(x) * currentFunc.f(xi + dx / 2);
+      if (Math.abs(height) < 5) {
         rects.push({
           x: xi + dx / 2,
           y: height / 2,
@@ -164,7 +158,7 @@ export function CalculusSceneComponent({
     const x = Math.sin(timeRef.current * 0.5) * 3;
     const y = currentFunc.f(x);
     const slope = currentFunc.df(x);
-    const area = calculateIntegral(Math.abs(x));
+    const area = calculateIntegral(x);
 
     // Update physics state
     currentXRef.current = x;

@@ -12,14 +12,19 @@ import {
 function getFavorites(): string[] {
   if (typeof window === "undefined") return [];
   try {
-    return JSON.parse(localStorage.getItem("favorites") || "[]");
+    const parsed: unknown = JSON.parse(window.localStorage.getItem("favorites") || "[]");
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
   } catch {
     return [];
   }
 }
 
-function isFavorite(id: string): boolean {
-  return getFavorites().includes(id);
+function setStoredItem(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Keep the current session usable when browser storage is disabled.
+  }
 }
 
 // ========== NAVBAR ==========
@@ -62,6 +67,7 @@ function Navbar({ theme, toggleTheme }: { theme: string; toggleTheme: () => void
           onClick={toggleTheme}
           className="p-2.5 glass rounded-full hover:scale-105 transition-transform"
           title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
         </button>
@@ -202,27 +208,20 @@ function CategoryBadge({
 }
 
 // ========== EXPERIMENT CARD ==========
-function ExperimentCard({ exp, index, onToggleFavorite }: {
+function ExperimentCard({ exp, index, isFavorite: fav, onToggleFavorite }: {
   exp: (typeof experiments)[0];
   index: number;
+  isFavorite: boolean;
   onToggleFavorite: (id: string) => void;
 }) {
-  const [fav, setFav] = useState(false);
-
-  useEffect(() => {
-    setFav(isFavorite(exp.id));
-  }, [exp.id]);
-
   const handleClickFavorite = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     onToggleFavorite(exp.id);
-    setFav((f) => !f);
   };
 
   return (
-    <motion.a
-      href={`/experiments/${exp.id}`}
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-50px" }}
@@ -247,15 +246,22 @@ function ExperimentCard({ exp, index, onToggleFavorite }: {
       />
 
       <button
+        type="button"
         onClick={handleClickFavorite}
         className={`absolute top-4 right-4 p-2 rounded-lg transition-all ${
           fav ? "text-yellow-400 bg-yellow-400/10" : "text-gray-500 hover:text-yellow-400"
         }`}
         title={fav ? "Remove from favorites" : "Add to favorites"}
+        aria-label={fav ? `Remove ${exp.title} from favorites` : `Add ${exp.title} to favorites`}
       >
         <Star size={16} fill={fav ? "currentColor" : "none"} />
       </button>
 
+      <a
+        href={`/experiments/${exp.id}`}
+        aria-label={`Open ${exp.title} experiment`}
+        className="relative z-0 block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-purple-400"
+      >
       <div className="flex items-start justify-between mb-4 pr-8">
         <span className="text-4xl">{exp.icon}</span>
         <span
@@ -297,7 +303,8 @@ function ExperimentCard({ exp, index, onToggleFavorite }: {
           Launch <ArrowRight size={12} />
         </span>
       </div>
-    </motion.a>
+      </a>
+    </motion.div>
   );
 }
 
@@ -305,25 +312,31 @@ function ExperimentCard({ exp, index, onToggleFavorite }: {
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState("");
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [favoritesCount, setFavoritesCount] = useState(0);
+  const [favorites, setFavorites] = useState<string[]>([]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const savedTheme = localStorage.getItem("theme") as "dark" | "light" | null;
-      if (savedTheme) {
+      let savedTheme: string | null = null;
+      try {
+        savedTheme = window.localStorage.getItem("theme");
+      } catch {
+        // Storage can be unavailable in private or restricted browsing modes.
+      }
+      if (savedTheme === "dark" || savedTheme === "light") {
         setTheme(savedTheme);
         document.documentElement.classList.toggle("light", savedTheme === "light");
       }
-      setFavoritesCount(getFavorites().length);
+      setFavorites(getFavorites());
     }
   }, []);
 
   const toggleTheme = () => {
     const newTheme = theme === "dark" ? "light" : "dark";
     setTheme(newTheme);
-    localStorage.setItem("theme", newTheme);
+    setStoredItem("theme", newTheme);
     document.documentElement.classList.toggle("light", newTheme === "light");
   };
 
@@ -338,26 +351,24 @@ export default function Home() {
         exp.topics.some((t) =>
           t.toLowerCase().includes(search.toLowerCase())
         );
-      return matchCat && matchSearch;
+      const matchDifficulty =
+        !difficultyFilter || exp.difficulty.toLowerCase() === difficultyFilter.toLowerCase();
+      return matchCat && matchSearch && matchDifficulty;
     });
 
     if (showFavoritesOnly) {
-      const favorites = getFavorites();
       result = result.filter((exp) => favorites.includes(exp.id));
     }
 
     return result;
-  }, [activeCategory, search, showFavoritesOnly]);
+  }, [activeCategory, search, difficultyFilter, showFavoritesOnly, favorites]);
 
   const handleToggleFavorite = (id: string) => {
-    const favorites = getFavorites();
-    if (favorites.includes(id)) {
-      localStorage.setItem("favorites", JSON.stringify(favorites.filter((f) => f !== id)));
-    } else {
-      localStorage.setItem("favorites", JSON.stringify([...favorites, id]));
-    }
-    setFavoritesCount(getFavorites().length);
-    setShowFavoritesOnly((prev) => prev);
+    const nextFavorites = favorites.includes(id)
+      ? favorites.filter((favorite) => favorite !== id)
+      : [...favorites, id];
+    setFavorites(nextFavorites);
+    setStoredItem("favorites", JSON.stringify(nextFavorites));
   };
 
   return (
@@ -387,6 +398,7 @@ export default function Home() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
             <input
               type="text"
+              aria-label="Search experiments"
               placeholder="Search experiments..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -394,8 +406,10 @@ export default function Home() {
             />
             {search && (
               <button
+                type="button"
                 onClick={() => setSearch("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                aria-label="Clear search"
               >
                 <X size={16} />
               </button>
@@ -439,9 +453,9 @@ export default function Home() {
             >
               <span className="text-xl">⭐</span>
               Favorites
-              {favoritesCount > 0 && (
+              {favorites.length > 0 && (
                 <span className="ml-1 text-xs bg-white/20 px-2 py-0.5 rounded-full">
-                  {favoritesCount}
+                  {favorites.length}
                 </span>
               )}
               {showFavoritesOnly && (
@@ -470,8 +484,11 @@ export default function Home() {
             {["Beginner", "Intermediate", "Advanced"].map((diff) => (
               <button
                 key={diff}
-                onClick={() => setSearch(search ? `${search} ${diff}` : diff)}
-                className="px-4 py-2 glass rounded-full text-sm text-gray-400 hover:text-white transition-colors"
+                onClick={() => setDifficultyFilter((current) => current === diff ? "" : diff)}
+                aria-pressed={difficultyFilter === diff}
+                className={`px-4 py-2 glass rounded-full text-sm transition-colors ${
+                  difficultyFilter === diff ? "text-white border-purple-400" : "text-gray-400 hover:text-white"
+                }`}
               >
                 {diff}
               </button>
@@ -493,6 +510,7 @@ export default function Home() {
                 key={exp.id}
                 exp={exp}
                 index={i}
+                isFavorite={favorites.includes(exp.id)}
                 onToggleFavorite={handleToggleFavorite}
               />
             ))}

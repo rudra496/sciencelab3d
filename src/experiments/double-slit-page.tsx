@@ -139,7 +139,7 @@ export default function DoubleSlitPage() {
           <strong className="text-purple-400">Wave-Particle Duality:</strong> Individual particles hit randomly but accumulate to form an interference pattern.
         </p>
         <p className="text-xs text-gray-500 mt-2 font-mono">
-          I(y) = cos²(π·d·y/λ·L) · sinc²(π·a·y/λ·L)
+          I(y) = cos²((π·d·y)/(λ·L)) · sinc²((π·a·y)/(λ·L))
         </p>
       </div>
     </>

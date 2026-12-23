@@ -4,6 +4,7 @@ import { useRef, useMemo, useEffect, useCallback, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line, Html, Text } from "@react-three/drei";
 import * as THREE from "three";
+import { calculatePendulumLargeAnglePeriod } from "@/utils/physics";
 
 // ============================================
 // INTERFACES
@@ -46,13 +47,6 @@ export interface PendulumData {
 // ============================================
 // PHYSICS HELPERS
 // ============================================
-
-/** Large-angle period correction: T = T₀ × (1 + θ₀²/16 + 11θ₀⁴/3072) */
-function correctedPeriod(L: number, g: number, theta0: number): number {
-  const T0 = 2 * Math.PI * Math.sqrt(L / g);
-  const correction = 1 + (theta0 * theta0) / 16 + (11 * theta0 * theta0 * theta0 * theta0) / 3072;
-  return T0 * correction;
-}
 
 function pendulumPE(m: number, g: number, L: number, theta: number): number {
   return m * g * L * (1 - Math.cos(theta));
@@ -327,16 +321,15 @@ export function PendulumSceneComponent({
         s.lastTheta = s.theta;
         s.theta = newTheta;
         s.omega = newOmega;
-      }
-      s.time += dt;
+        s.time += subDt;
 
-      // Count oscillations (zero-crossing detection)
-      if (s.lastTheta < 0 && s.theta >= 0) {
-        s.oscillations++;
-        if (s.lastCrossTime > 0) {
-          s.measuredPeriod = s.time - s.lastCrossTime;
+        if (s.lastTheta < 0 && s.theta >= 0) {
+          s.oscillations++;
+          if (s.lastCrossTime > 0) {
+            s.measuredPeriod = s.time - s.lastCrossTime;
+          }
+          s.lastCrossTime = s.time;
         }
-        s.lastCrossTime = s.time;
       }
     }
 
@@ -434,8 +427,10 @@ export function PendulumSceneComponent({
 
       // Net force
       if (netArrowRef.current) {
-        const fx = -mass * gravity * Math.sin(theta) - damping * omega * mass * length * Math.cos(theta);
-        const fy = -mass * gravity * Math.cos(theta) + mass * length * omega * omega - damping * omega * mass * length * Math.sin(theta);
+        const tangentialForce = -mass * gravity * Math.sin(theta) - damping * omega * mass * length;
+        const radialForce = -mass * length * omega * omega;
+        const fx = tangentialForce * Math.cos(theta) + radialForce * Math.sin(theta);
+        const fy = tangentialForce * Math.sin(theta) - radialForce * Math.cos(theta);
         const fMag = Math.sqrt(fx * fx + fy * fy);
         netArrowRef.current.position.set(bx, by, 0);
         netArrowRef.current.rotation.z = Math.atan2(fy, fx) - Math.PI / 2;
@@ -482,9 +477,9 @@ export function PendulumSceneComponent({
 
       // Throttled data callback
       onDataChange?.({
-        period: correctedPeriod(length, gravity, Math.abs(initialAngle)),
+        period: calculatePendulumLargeAnglePeriod(length, gravity, Math.abs(initialAngle)),
         periodMeasured: s.measuredPeriod,
-        frequency: 1 / correctedPeriod(length, gravity, Math.abs(initialAngle)),
+        frequency: 1 / calculatePendulumLargeAnglePeriod(length, gravity, Math.abs(initialAngle)),
         angularFrequency: Math.sqrt(gravity / length),
         kineticEnergy: ke,
         potentialEnergy: pe,

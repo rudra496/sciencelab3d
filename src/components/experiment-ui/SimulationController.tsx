@@ -172,6 +172,7 @@ export function SimulationController({
                 : "bg-green-600 hover:bg-green-500 text-white shadow-green-500/40"
             }`}
             title={isPlaying ? "Pause" : "Play"}
+            aria-label={isPlaying ? "Pause simulation" : "Play simulation"}
           >
             {isPlaying ? "⏸" : "▶"}
           </button>
@@ -181,6 +182,7 @@ export function SimulationController({
             onClick={onReset}
             className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-full bg-gray-700 hover:bg-gray-600 text-white text-sm sm:text-base transition-all shadow-md flex-shrink-0"
             title="Reset"
+            aria-label="Reset simulation"
           >
             🔄
           </button>
@@ -206,6 +208,7 @@ export function SimulationController({
             <span className="text-[10px] sm:text-xs text-gray-400 hidden sm:inline">Speed</span>
             <input
               type="range"
+              aria-label="Simulation speed"
               min="0.1"
               max="3"
               step="0.1"

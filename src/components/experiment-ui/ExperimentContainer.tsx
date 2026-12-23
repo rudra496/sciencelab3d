@@ -6,28 +6,27 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows } from "@react-three/drei";
 import { ArrowLeft, Settings, BarChart3 } from "lucide-react";
 import * as THREE from "three";
+import CanvasErrorBoundary from "./CanvasErrorBoundary";
 import "@/utils/text-font";
 
-function CanvasResizeHandler() {
-  const { gl, camera } = useThree();
+function WebGLContextGuard({ onContextChange }: { onContextChange: (lost: boolean) => void }) {
+  const { gl } = useThree();
 
   useEffect(() => {
-    const handleResize = () => {
-      gl.setSize(window.innerWidth, window.innerHeight);
-      gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      if (camera instanceof THREE.PerspectiveCamera) {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-      }
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      onContextChange(true);
     };
+    const handleContextRestored = () => onContextChange(false);
 
-    window.addEventListener("resize", handleResize);
-    handleResize();
+    gl.domElement.addEventListener("webglcontextlost", handleContextLost);
+    gl.domElement.addEventListener("webglcontextrestored", handleContextRestored);
 
     return () => {
-      window.removeEventListener("resize", handleResize);
+      gl.domElement.removeEventListener("webglcontextlost", handleContextLost);
+      gl.domElement.removeEventListener("webglcontextrestored", handleContextRestored);
     };
-  }, [gl, camera]);
+  }, [gl, onContextChange]);
 
   return null;
 }
@@ -48,6 +47,7 @@ export interface ExperimentContainerProps {
   dataPanel?: ReactNode;
   details?: ReactNode;
   cameraPosition?: [number, number, number];
+  maxPolarAngle?: number;
   enableFog?: boolean;
   backgroundColor?: string;
   simulationBar?: SimulationBarProps;
@@ -61,6 +61,7 @@ export function ExperimentContainer({
   dataPanel,
   details,
   cameraPosition = [10, 7, 10],
+  maxPolarAngle = Math.PI * 0.85,
   enableFog = true,
   backgroundColor = "#0a0a1e",
   simulationBar,
@@ -70,11 +71,11 @@ export function ExperimentContainer({
   const [showDetails, setShowDetails] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
+  const [contextLost, setContextLost] = useState(false);
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const resizeTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const handleContextChange = useCallback((lost: boolean) => setContextLost(lost), []);
 
   useEffect(() => {
     const checkDevice = () => {
@@ -97,23 +98,6 @@ export function ExperimentContainer({
     };
   }, []);
 
-  useEffect(() => {
-    if (!containerRef.current) return;
-
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        if (canvasRef.current) {
-          canvasRef.current.style.width = `${width}px`;
-          canvasRef.current.style.height = `${height}px`;
-          window.dispatchEvent(new Event("resize"));
-        }
-      }
-    });
-
-    resizeObserver.observe(containerRef.current);
-    return () => { resizeObserver.disconnect(); };
-  }, []);
 
   useEffect(() => {
     const originalOverflow = document.body.style.overflow;
@@ -136,9 +120,20 @@ export function ExperimentContainer({
   if (!canRender) return null;
 
   return (
-    <div ref={containerRef} className="fixed inset-0 w-screen h-screen overflow-hidden" style={{ background: `radial-gradient(ellipse at center, #1a1a3e 0%, #0a0a1e 50%, #050510 100%)` }}>
+    <div className="fixed inset-0 overflow-hidden" style={{ background: `radial-gradient(ellipse at center, #1a1a3e 0%, #0a0a1e 50%, #050510 100%)` }}>
+      <CanvasErrorBoundary
+        fallback={(
+          <div role="alert" className="absolute inset-0 z-50 flex items-center justify-center bg-[#0a0a1e] p-6 text-center text-white">
+            The 3D simulation could not be rendered. Return to the experiment list and try again.
+          </div>
+        )}
+      >
       <Canvas
-        ref={canvasRef}
+        fallback={(
+          <div role="alert" className="absolute inset-0 z-50 flex items-center justify-center bg-[#0a0a1e] p-6 text-center text-white">
+            WebGL is unavailable in this browser. The 3D simulation cannot be displayed.
+          </div>
+        )}
         shadows
         gl={{
           antialias: !isMobile,
@@ -151,9 +146,8 @@ export function ExperimentContainer({
         dpr={isMobile ? 0.75 : [1, 1.5]}
         className="w-full h-full block touch-none"
         style={{ touchAction: "none" }}
-        resize={{ debounce: 0, scroll: false }}
       >
-        <CanvasResizeHandler />
+        <WebGLContextGuard onContextChange={handleContextChange} />
         <PerspectiveCamera
           makeDefault
           position={cameraPosition}
@@ -167,7 +161,7 @@ export function ExperimentContainer({
           dampingFactor={0.05}
           minDistance={5}
           maxDistance={100}
-          maxPolarAngle={Math.PI * 0.85}
+          maxPolarAngle={maxPolarAngle}
           minPolarAngle={0}
           target={[0, 0, 0]}
           enablePan={true}
@@ -207,6 +201,12 @@ export function ExperimentContainer({
 
         <group>{children}</group>
       </Canvas>
+      </CanvasErrorBoundary>
+      {contextLost && (
+        <div role="alert" className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-6 text-center text-white">
+          The graphics context was lost. The simulation will resume if the browser restores it.
+        </div>
+      )}
 
       {/* Header Bar with dark theme */}
       <div className="absolute top-0 left-0 right-0 z-10 p-3 sm:p-4" style={{ background: 'linear-gradient(to bottom, rgba(10, 10, 30, 0.95) 0%, rgba(10, 10, 30, 0.7) 70%, transparent 100%)', backdropFilter: 'blur(12px)' }}>
@@ -239,6 +239,7 @@ export function ExperimentContainer({
         {controls && (
           <button
             onClick={() => setShowControls(!showControls)}
+            aria-label={showControls ? "Hide controls" : "Show controls"}
             className={`
               px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200
               ${showControls
@@ -246,13 +247,14 @@ export function ExperimentContainer({
                 : "bg-white/20 text-white hover:bg-white/30 border border-white/30 backdrop-blur-sm shadow-lg"}
             `}
           >
-            <Settings size={14} className="hidden sm:inline" />
+            <Settings size={14} />
             {showControls ? "✓" : ""} <span className="hidden sm:inline">Controls</span>
           </button>
         )}
         {dataPanel && (
           <button
             onClick={() => setShowData(!showData)}
+            aria-label={showData ? "Hide data" : "Show data"}
             className={`
               px-2 sm:px-3 md:px-4 py-1.5 sm:py-2 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200
               ${showData
@@ -260,7 +262,7 @@ export function ExperimentContainer({
                 : "bg-white/20 text-white hover:bg-white/30 border border-white/30 backdrop-blur-sm shadow-lg"}
             `}
           >
-            <BarChart3 size={14} className="hidden sm:inline" />
+            <BarChart3 size={14} />
             {showData ? "✓" : ""} <span className="hidden sm:inline">Data</span>
           </button>
         )}
@@ -348,6 +350,7 @@ export function ExperimentContainer({
             <span className="text-[10px] sm:text-xs text-gray-400 hidden sm:inline">Speed</span>
             <input
               type="range"
+              aria-label="Simulation speed"
               min="0.1"
               max="3"
               step="0.1"

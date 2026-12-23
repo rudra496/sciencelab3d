@@ -53,6 +53,7 @@ export default function CellularRespirationSceneComponent({
   const groupRef = useRef<THREE.Group>(null);
   const krebsRef = useRef<THREE.Group>(null);
   const atpSynthaseRef = useRef<THREE.Group>(null);
+  const directionToCenter = useMemo(() => new THREE.Vector3(), []);
 
   // Physics state
   const moleculesRef = useRef<Molecule[]>([]);
@@ -88,7 +89,7 @@ export default function CellularRespirationSceneComponent({
     'Glucose (6C) splits into 2 pyruvate (3C) in cytoplasm. Net: 2 ATP + 2 NADH produced.',
     'Each pyruvate (3C) → Acetyl-CoA (2C) + CO₂. 2 NADH produced for entire glucose.',
     'Acetyl-CoA enters Krebs Cycle. Produces 2 ATP, 6 NADH, 2 FADH₂, and 4 CO₂ per glucose.',
-    'Electrons flow through protein complexes. ATP synthase produces ~32-34 ATP. O₂ → H₂O.',
+    'Electrons flow through protein complexes. Oxidative phosphorylation yields ~26-28 ATP. O₂ → H₂O.',
   ];
 
   // Hexagonal glucose ring vertices
@@ -209,7 +210,7 @@ export default function CellularRespirationSceneComponent({
         return;
       }
 
-      mol.position.add(mol.velocity.clone().multiplyScalar(simulationSpeed));
+      mol.position.addScaledVector(mol.velocity, simulationSpeed);
 
       if (stage === 0) {
         // ===== GLYCOLYSIS =====
@@ -226,7 +227,7 @@ export default function CellularRespirationSceneComponent({
             mol.type = 'pyruvate';
             mol.animProgress = 0;
             atpGlycolysisRef.current = Math.min(2, atpGlycolysisRef.current + 0.5);
-            atpCountRef.current = Math.min(38, atpCountRef.current + 0.5);
+            atpCountRef.current = Math.min(32, atpCountRef.current + 0.5);
 
             // Create ATP molecule (green glowing orb)
             const atp: Molecule = {
@@ -253,8 +254,8 @@ export default function CellularRespirationSceneComponent({
         }
         if (mol.type === 'pyruvate') {
           // Move towards mitochondria
-          const dirToMito = new THREE.Vector3(-1, 0, 0).sub(mol.position).normalize().multiplyScalar(0.008);
-          mol.velocity.add(dirToMito.multiplyScalar(0.15));
+          directionToCenter.set(-1, 0, 0).sub(mol.position).normalize();
+          mol.velocity.addScaledVector(directionToCenter, 0.0012);
         }
         if (mol.type === 'atp') {
           if (mol.position.length() > 6) mol.active = false;
@@ -278,8 +279,6 @@ export default function CellularRespirationSceneComponent({
 
             // Produce NADH (blue carrier)
             nadhCountRef.current += 0.5;
-            // Pyruvate oxidation produces no net ATP, but let's cap at 2 for display consistency
-            atpPyruvateRef.current = Math.min(2, atpPyruvateRef.current + 0.5);
 
             const nadh: Molecule = {
               id: `nadh-${Date.now()}-${Math.random()}`,
@@ -297,8 +296,8 @@ export default function CellularRespirationSceneComponent({
         }
         if (mol.type === 'acetylCoA') {
           // Move to Krebs cycle center
-          const dirToCenter = new THREE.Vector3(0, 0, 0).sub(mol.position).normalize().multiplyScalar(0.012);
-          mol.velocity.add(dirToCenter);
+          directionToCenter.set(0, 0, 0).sub(mol.position).normalize();
+          mol.velocity.addScaledVector(directionToCenter, 0.012);
         }
         if (mol.type === 'co2') {
           mol.velocity.y = 0.02;
@@ -344,7 +343,7 @@ export default function CellularRespirationSceneComponent({
             // Produce ATP (1 per cycle) - cap at 2 ATP total
             if (atpKrebsRef.current < 2) {
               atpKrebsRef.current = Math.min(2, atpKrebsRef.current + 0.25);
-              atpCountRef.current = Math.min(38, atpCountRef.current + 0.25);
+              atpCountRef.current = Math.min(32, atpCountRef.current + 0.25);
             }
             const atp: Molecule = {
               id: `atp-${Date.now()}-${Math.random()}`,
@@ -387,14 +386,14 @@ export default function CellularRespirationSceneComponent({
             // Stop ATP production when caps are reached
             if (Math.abs(mol.position.x) < 0.3 && Math.random() < 0.08) {
               // Check if we've reached the ATP caps before producing more
-              if (atpCountRef.current >= 38 || atpETCRef.current >= 34) {
+              if (atpCountRef.current >= 32 || atpETCRef.current >= 28) {
                 // ATP production complete - don't create more molecules
                 mol.active = false;
                 return;
               }
 
-              atpETCRef.current = Math.min(34, atpETCRef.current + 1.1);
-              atpCountRef.current = Math.min(38, atpCountRef.current + 1.1);
+              atpETCRef.current = Math.min(28, atpETCRef.current + 1.1);
+              atpCountRef.current = Math.min(32, atpCountRef.current + 1.1);
 
               const atp: Molecule = {
                 id: `atp-${Date.now()}-${Math.random()}`,
@@ -452,15 +451,15 @@ export default function CellularRespirationSceneComponent({
       }
     });
 
-    // Clamp ATP to max 38
-    atpCountRef.current = Math.min(38, atpCountRef.current);
+    // Clamp ATP to the upper textbook estimate per glucose.
+    atpCountRef.current = Math.min(32, atpCountRef.current);
 
     // Update React state every 8 frames
     if (frameCountRef.current % 8 === 0) {
       const newData: CellularRespirationData = {
         stage: stages[stage],
         atpProduced: Math.round(atpCountRef.current),
-        glucoseRemaining: Math.max(0, 100 - Math.round((atpCountRef.current / 38) * 100)),
+        glucoseRemaining: Math.max(0, 100 - Math.round((atpCountRef.current / 32) * 100)),
         co2Produced: co2ProducedRef.current,
         nadhCount: Math.round(nadhCountRef.current),
         fadh2Count: Math.round(fadh2CountRef.current),
@@ -999,11 +998,11 @@ export default function CellularRespirationSceneComponent({
                   </div>
                   <div className="border-t border-gray-700 pt-2 mt-2 flex justify-between text-white font-bold text-sm">
                     <span>Total:</span>
-                    <span className={`${data.atpProduced >= 38 ? 'text-yellow-400' : 'text-green-400'}`}>
-                      {data.atpProduced >= 38 ? '✓ ' : ''}{data.atpProduced}/38 ATP
+                    <span className={`${data.atpProduced >= 32 ? 'text-yellow-400' : 'text-green-400'}`}>
+                      {data.atpProduced >= 32 ? '✓ ' : ''}{data.atpProduced}/32 ATP
                     </span>
                   </div>
-                  {data.atpProduced >= 38 && (
+                  {data.atpProduced >= 32 && (
                     <div className="mt-2 text-xs text-yellow-400 font-bold text-center animate-pulse">
                       🎉 Cellular Respiration Complete!
                     </div>

@@ -75,6 +75,7 @@ export function ControlSlider({ label, value, unit, min, max, step, color = "#a8
       </div>
       <input
         type="range"
+        aria-label={label}
         min={min}
         max={max}
         step={step}
@@ -137,7 +138,13 @@ export interface EnergyBarProps {
  * Energy bar visualization
  */
 export function EnergyBar({ kinetic, potential, total, maxEnergy }: EnergyBarProps) {
-  const max = maxEnergy || total * 1.2;
+  const requestedMax = maxEnergy ?? total * 1.2;
+  const max = Number.isFinite(requestedMax) && requestedMax > Number.EPSILON
+    ? requestedMax
+    : Number.EPSILON;
+  const percentage = (value: number) => Number.isFinite(value)
+    ? Math.max(0, Math.min((value / max) * 100, 100))
+    : 0;
 
   return (
     <div className="space-y-2">
@@ -149,7 +156,7 @@ export function EnergyBar({ kinetic, potential, total, maxEnergy }: EnergyBarPro
         <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
           <div
             className="h-full bg-linear-to-r from-orange-600 to-orange-400 transition-all duration-100"
-            style={{ width: `${(kinetic / max) * 100}%` }}
+            style={{ width: `${percentage(kinetic)}%` }}
           />
         </div>
       </div>
@@ -161,7 +168,7 @@ export function EnergyBar({ kinetic, potential, total, maxEnergy }: EnergyBarPro
         <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
           <div
             className="h-full bg-linear-to-r from-blue-600 to-blue-400 transition-all duration-100"
-            style={{ width: `${(potential / max) * 100}%` }}
+            style={{ width: `${percentage(potential)}%` }}
           />
         </div>
       </div>
@@ -173,7 +180,7 @@ export function EnergyBar({ kinetic, potential, total, maxEnergy }: EnergyBarPro
         <div className="h-1.5 bg-gray-700 rounded-full overflow-hidden">
           <div
             className="h-full bg-linear-to-r from-green-600 to-green-400 transition-all duration-100"
-            style={{ width: `${(total / max) * 100}%` }}
+            style={{ width: `${percentage(total)}%` }}
           />
         </div>
       </div>

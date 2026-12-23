@@ -2,7 +2,7 @@
 
 import { useRef, useMemo, useEffect, useState, useCallback } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { OrbitControls, Html, Line } from '@react-three/drei';
+import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 
 export interface NaturalSelectionData {
@@ -396,7 +396,6 @@ export default function NaturalSelectionSceneComponent({
       <directionalLight position={[10, 15, 10]} intensity={0.8} castShadow />
       <pointLight position={[0, 8, 0]} intensity={0.3} color={envInfo.ground} />
 
-      <OrbitControls enableDamping dampingFactor={0.05} maxPolarAngle={Math.PI / 2.5} />
 
       <group ref={groupRef}>
         {/* Ground with environment-based color */}

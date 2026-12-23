@@ -34,27 +34,40 @@ export function FloatingControlPanel({
   const dragOffset = useRef({ x: 0, y: 0 });
   const panelRef = useRef<HTMLDivElement>(null);
   const autoCollapseTimeout = useRef<NodeJS.Timeout | undefined>(undefined);
+  const initialPositionRef = useRef(initialPosition);
+
+  const clampPosition = useCallback((x: number, y: number, mobile = false) => {
+    const panelWidth = panelRef.current?.offsetWidth || (mobile ? Math.max(0, window.innerWidth - 20) : 320);
+    const panelHeight = panelRef.current?.offsetHeight || 400;
+    return {
+      x: Math.max(0, Math.min(x, Math.max(0, window.innerWidth - panelWidth))),
+      y: Math.max(0, Math.min(y, Math.max(0, window.innerHeight - panelHeight))),
+    };
+  }, []);
 
   // Set position after mount to avoid hydration mismatch with SSR
   useEffect(() => {
     const checkMobile = () => {
       const mobile = window.innerWidth < 768;
       setIsMobile(mobile);
+      setPosition((current) => clampPosition(current.x, current.y, mobile));
     };
 
     checkMobile();
-    // Apply initial position only on client
-    if (initialPosition) {
-      setPosition(initialPosition);
-    } else {
-      const mobile = window.innerWidth < 768;
-      setPosition(mobile ? { x: 10, y: 70 } : { x: 20, y: 80 });
-    }
+    const mobile = window.innerWidth < 768;
+    const initial = initialPositionRef.current || (mobile ? { x: 10, y: 70 } : { x: 20, y: 80 });
+    setPosition(clampPosition(initial.x, initial.y, mobile));
     setMounted(true);
 
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
-  }, []);
+  }, [clampPosition]);
+
+  useEffect(() => {
+    if (mounted) {
+      setPosition((current) => clampPosition(current.x, current.y, isMobile));
+    }
+  }, [clampPosition, isCollapsed, isMobile, mounted]);
 
   // Auto-collapse on mobile after inactivity
   useEffect(() => {
@@ -175,6 +188,7 @@ export function FloatingControlPanel({
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="text-white hover:text-gray-200 text-lg sm:text-xl p-1 transition-colors"
             aria-label={isCollapsed ? "Expand" : "Collapse"}
+            aria-expanded={!isCollapsed}
           >
             {isCollapsed ? "▼" : "▲"}
           </button>

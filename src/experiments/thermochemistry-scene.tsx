@@ -165,7 +165,7 @@ export function ThermochemistrySceneComponent({
         mol.velocity.normalize().multiplyScalar(maxSpeed);
       }
 
-      mol.position.add(mol.velocity.clone().multiplyScalar(delta * 60));
+      mol.position.addScaledVector(mol.velocity, delta * 60);
 
       if (Math.abs(mol.position.x) > 0.8) mol.velocity.x *= -1;
       if (Math.abs(mol.position.y) > 0.8) mol.velocity.y *= -1;
@@ -184,7 +184,7 @@ export function ThermochemistrySceneComponent({
         mol.velocity.normalize().multiplyScalar(maxSpeed);
       }
 
-      mol.position.add(mol.velocity.clone().multiplyScalar(delta * 60));
+      mol.position.addScaledVector(mol.velocity, delta * 60);
 
       if (Math.abs(mol.position.x) > 0.8) mol.velocity.x *= -1;
       if (Math.abs(mol.position.y) > 0.8) mol.velocity.y *= -1;

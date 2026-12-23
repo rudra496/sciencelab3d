@@ -183,6 +183,7 @@ export default function EcosystemPage() {
         title="Ecosystem Food Web"
         description="Explore trophic levels, energy flow (10% rule), and Lotka-Volterra population dynamics"
         cameraPosition={[0, 8, 12]}
+        maxPolarAngle={Math.PI / 2.5}
         backgroundColor="#050510"
         controls={null}
         dataPanel={dataPanel}

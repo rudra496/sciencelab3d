@@ -51,7 +51,6 @@ body {
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   transition: background 0.3s ease, color 0.3s ease;
-  width: 100vw;
   min-height: 100vh;
 }
 
@@ -130,8 +129,8 @@ body {
 /* Force canvas to fill viewport */
 canvas {
   display: block;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
 }
 
 /* Subtle pulse glow for primary CTA */

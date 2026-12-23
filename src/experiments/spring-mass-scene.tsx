@@ -4,6 +4,7 @@ import { useRef, useMemo, useEffect, useCallback } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line, Html } from "@react-three/drei";
 import * as THREE from "three";
+import { calculateVerticalSpringSystemEnergy } from "@/utils/physics";
 
 // ============================================
 // INTERFACES
@@ -95,42 +96,6 @@ function rk4Step(
 }
 
 // ============================================
-// SPRING COILS GENERATION (ZIGZAG)
-// ============================================
-
-interface SpringCoilsProps {
-  topY: number;
-  bottomY: number;
-  width?: number;
-  coils?: number;
-  color?: string;
-}
-
-function SpringCoils({ topY, bottomY, width = 0.4, coils = 10, color = "#888" }: SpringCoilsProps) {
-  const points = useMemo(() => {
-    const pts: [number, number, number][] = [];
-    const length = topY - bottomY;
-    const segments = coils * 4; // 4 segments per coil for zigzag
-
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const y = topY - t * length;
-
-      // Zigzag pattern in X direction
-      let x = 0;
-      const phase = (i % 4);
-      if (phase === 1) x = width;
-      else if (phase === 3) x = -width;
-
-      pts.push([x, y, 0]);
-    }
-    return pts;
-  }, [topY, bottomY, width, coils]);
-
-  return <Line points={points} color={color} lineWidth={2} />;
-}
-
-// ============================================
 // 3D ENERGY BAR COMPONENT
 // ============================================
 
@@ -199,6 +164,8 @@ export function SpringMassSceneComponent({
   // Refs for masses and springs
   const massRefs = useRef<(THREE.Mesh | null)[]>([]);
   const springRefs = useRef<(THREE.Group | null)[]>([]);
+  const springLineResourcesRef = useRef<THREE.Line[]>([]);
+  const cleanupCycleRef = useRef(0);
   const trailRef = useRef<THREE.Points>(null);
   const velocityArrowRef = useRef<THREE.Group>(null);
   const forceArrowRef = useRef<THREE.Group>(null);
@@ -265,8 +232,19 @@ export function SpringMassSceneComponent({
 
   // Cleanup
   useEffect(() => {
-    return () => { trailGeo.dispose(); };
-  }, [trailGeo]);
+    const cleanupCycle = ++cleanupCycleRef.current;
+    return () => {
+      queueMicrotask(() => {
+        if (cleanupCycleRef.current !== cleanupCycle) return;
+        for (const line of springLineResourcesRef.current) {
+          line.geometry.dispose();
+          const materials = Array.isArray(line.material) ? line.material : [line.material];
+          materials.forEach((material) => material.dispose());
+        }
+        springLineResourcesRef.current = [];
+      });
+    };
+  }, []);
 
   // Frame loop
   useFrame((_, delta) => {
@@ -349,22 +327,25 @@ export function SpringMassSceneComponent({
         const springGroup = springRefs.current[i];
 
         if (springGroup) {
-          // Clear previous springs
-          while (springGroup.children.length > 0) {
-            springGroup.remove(springGroup.children[0]);
-          }
-          // Add new spring with current dimensions
-          const springElement = <SpringCoils
-            topY={currentTopY}
-            bottomY={bottomY}
-            width={0.3 + i * 0.1}
-            coils={8 + i * 2}
-            color="#aaa"
-          />;
-          // We need to create the mesh directly since we can't add JSX in useFrame
-          const points: [number, number, number][] = [];
-          const length = currentTopY - bottomY;
           const segments = (8 + i * 2) * 4;
+          let springLine = springGroup.children[0] as THREE.Line | undefined;
+          if (!springLine) {
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute(
+              "position",
+              new THREE.BufferAttribute(new Float32Array((segments + 1) * 3), 3)
+            );
+            springLine = new THREE.Line(
+              geometry,
+              new THREE.LineBasicMaterial({ color: 0xaaaaaa, linewidth: 2 })
+            );
+            springLine.frustumCulled = false;
+            springGroup.add(springLine);
+            springLineResourcesRef.current.push(springLine);
+          }
+
+          const positions = springLine.geometry.getAttribute("position") as THREE.BufferAttribute;
+          const length = currentTopY - bottomY;
           for (let j = 0; j <= segments; j++) {
             const t = j / segments;
             const y = currentTopY - t * length;
@@ -372,13 +353,10 @@ export function SpringMassSceneComponent({
             const phase = (j % 4);
             if (phase === 1) x = 0.3 + i * 0.1;
             else if (phase === 3) x = -(0.3 + i * 0.1);
-            points.push([x, y, 0]);
+            positions.setXYZ(j, x, y, 0);
           }
-
-          const lineGeo = new THREE.BufferGeometry().setFromPoints(points.map(p => new THREE.Vector3(...p)));
-          const lineMat = new THREE.LineBasicMaterial({ color: 0xaaaaaa, linewidth: 2 });
-          const line = new THREE.Line(lineGeo, lineMat);
-          springGroup.add(line);
+          positions.needsUpdate = true;
+          springLine.geometry.setDrawRange(0, segments + 1);
         }
       }
     }
@@ -442,10 +420,13 @@ export function SpringMassSceneComponent({
     if (dataTimerRef.current >= 0.066) {
       dataTimerRef.current = 0;
 
-      const ke = calculateKE(mass, v);
-      const peSpring = calculateSpringPE(springConstant, state.displacements[bottomIdx]);
-      const peGrav = mass * g * bottomY;
-      const totalE = ke + peSpring + peGrav;
+      const energy = calculateVerticalSpringSystemEnergy(
+        state.displacements.slice(0, numberOfMasses),
+        state.velocities.slice(0, numberOfMasses),
+        mass,
+        springConstant,
+        g
+      );
 
       onDataChange?.({
         period: calculatePeriod(springConstant, mass),
@@ -453,10 +434,10 @@ export function SpringMassSceneComponent({
         angularFrequency: calculateAngularFrequency(springConstant, mass),
         displacement: state.displacements[bottomIdx],
         velocity: v,
-        kineticEnergy: ke,
-        springPotentialEnergy: peSpring,
-        gravitationalPotentialEnergy: peGrav,
-        totalEnergy: totalE,
+        kineticEnergy: energy.kinetic,
+        springPotentialEnergy: energy.springPotential,
+        gravitationalPotentialEnergy: energy.gravitationalPotential,
+        totalEnergy: energy.total,
         springForce: springForce,
         dampingForce: dampingForce,
         elapsedTime: state.time,
@@ -565,19 +546,17 @@ export function SpringMassSceneComponent({
       })}
 
       {/* ====== TRAIL ====== */}
-      {showTrail && (
-        <points ref={trailRef} geometry={trailGeo}>
-          <pointsMaterial
-            size={0.1}
-            vertexColors
-            transparent
-            opacity={0.7}
-            sizeAttenuation
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-          />
-        </points>
-      )}
+      <points ref={trailRef} geometry={trailGeo} visible={showTrail}>
+        <pointsMaterial
+          size={0.1}
+          vertexColors
+          transparent
+          opacity={0.7}
+          sizeAttenuation
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </points>
 
       {/* ====== FORCE VECTORS ====== */}
       {showVectors && (

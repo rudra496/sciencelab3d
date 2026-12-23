@@ -571,7 +571,9 @@ export function OhmsLawSceneComponent({
 
       // Update electron positions based on current (speed proportional to current)
       const speed = currentRef.current * 0.01 * delta;
-      state.electronProgress = state.electronProgress.map(p => (p + speed) % 1);
+      for (let i = 0; i < state.electronProgress.length; i++) {
+        state.electronProgress[i] = (state.electronProgress[i] + speed) % 1;
+      }
 
       // Update motor rotation
       state.motorRotation += currentRef.current * 0.15 * delta * 60;
