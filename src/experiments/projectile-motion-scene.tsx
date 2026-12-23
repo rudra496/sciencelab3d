@@ -141,6 +141,24 @@ export function ProjectileMotionSceneComponent({
     geometry.setDrawRange(0, 0);
     return geometry;
   }, []);
+  const trailLine = useMemo(() => {
+    const material = new THREE.LineBasicMaterial({ color: "#60a5fa", transparent: true, opacity: 0.8 });
+    const line = new THREE.Line(trailGeometry, material);
+    line.frustumCulled = false;
+    return line;
+  }, [trailGeometry]);
+  const trailCleanupCycleRef = useRef(0);
+
+  useEffect(() => {
+    const cycle = ++trailCleanupCycleRef.current;
+    return () => {
+      queueMicrotask(() => {
+        if (trailCleanupCycleRef.current !== cycle) return;
+        trailGeometry.dispose();
+        (trailLine.material as THREE.Material).dispose();
+      });
+    };
+  }, [trailGeometry, trailLine]);
 
   // Simulation state - ALL in refs for performance
   const simRef = useRef({
@@ -535,9 +553,7 @@ export function ProjectileMotionSceneComponent({
       )}
 
       {/* ====== TRAIL (smooth curve) ====== */}
-      <line geometry={trailGeometry} visible={showTrail} frustumCulled={false}>
-        <lineBasicMaterial color="#60a5fa" transparent opacity={0.8} />
-      </line>
+      <primitive object={trailLine} visible={showTrail} />
 
       {/* ====== GHOST MARKERS (instanced) ====== */}
       <instancedMesh

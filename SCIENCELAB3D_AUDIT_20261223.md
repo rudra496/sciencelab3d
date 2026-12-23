@@ -66,3 +66,11 @@
 - `git diff --check`: **passed** (exit code `0`; no whitespace errors).
 - The Node run emits `[MODULE_TYPELESS_PACKAGE_JSON]` when importing TypeScript helpers because `package.json` does not declare `"type": "module"`; it is a warning, not a test failure.
 - Next build and `tsc`: **not run**, because `node_modules` is absent; no install was attempted per task constraints.
+
+## Post-audit TypeScript & build verification (2026-12-23)
+
+- Preview deploy of `ed0937d` failed remote type-checking on Vercel while `main` (`383e7bc`) remained green.
+- Fixed two compile-time defects on `junie/hardening-20261223`:
+  - `9c82950` — `src/experiments/titration-scene.tsx:57`: narrowed `generateTitrationCurve` `acidType` parameter from `string` to `"HCl" | "CH3COOH"`.
+  - `src/experiments/projectile-motion-scene.tsx:138-156,538`: replaced JSX `<line>` (resolved as `SVGLineElement`) with a memoized `THREE.Line` via `<primitive>` and StrictMode-safe geometry/material `.dispose()` cleanup.
+- Verified after clean `npm ci` (`169` packages): `tsc --noEmit` **exit `0`**, `npm run build` (`next build`, Next.js `16.4.5` Turbopack) **exit `0`**, `node --test tests/sciencelab-audit.test.mjs` **30/30 passed**, `git diff --check` **exit `0`**.
