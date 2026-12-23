@@ -32,7 +32,9 @@
   },
   "overrides": {
     "postcss": "^8.5.25",
-    "sharp": "^0.35.3",
-    "nanoid": "^3.3.18"
+    "sharp": "^0.35.5",
+    "nanoid": "^3.3.18",
+    "cross-spawn": "^7.1.2",
+    "colord": "^2.10.0"
   }
 }

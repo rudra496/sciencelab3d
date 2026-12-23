@@ -124,7 +124,7 @@ export default function GravitationalOrbitsPage() {
         <ControlSlider
           label="Star Mass (M)"
           value={starMass}
-          unit="M☉"
+          unit="u_m"
           min={100}
           max={2000}
           step={100}
@@ -135,7 +135,7 @@ export default function GravitationalOrbitsPage() {
         <ControlSlider
           label="Planet Mass (m)"
           value={planetMass}
-          unit="M⊕"
+          unit="u_m"
           min={0.1}
           max={10}
           step={0.1}
@@ -146,7 +146,7 @@ export default function GravitationalOrbitsPage() {
         <ControlSlider
           label="Initial Distance (r₀)"
           value={initialDistance}
-          unit="AU"
+          unit="u"
           min={8}
           max={40}
           step={1}
@@ -157,7 +157,7 @@ export default function GravitationalOrbitsPage() {
         <ControlSlider
           label="Initial Velocity (v₀)"
           value={initialVelocity}
-          unit="km/s"
+          unit="u/t"
           min={1}
           max={15}
           step={0.5}
@@ -182,7 +182,7 @@ export default function GravitationalOrbitsPage() {
           <ControlSlider
             label="Second Planet Mass"
             value={secondPlanetMass}
-            unit="M⊕"
+            unit="u_m"
             min={0.1}
             max={5}
             step={0.1}
@@ -213,15 +213,15 @@ export default function GravitationalOrbitsPage() {
 
       {/* Reference velocities */}
       <div className="p-3 bg-gray-800/80 rounded-lg border border-gray-700">
-        <div className="text-xs text-gray-400 mb-2">Reference Velocities at r = {initialDistance} AU:</div>
+        <div className="text-xs text-gray-400 mb-2">Reference Velocities at r = {initialDistance} u (normalized, G = 1):</div>
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="flex justify-between">
             <span className="text-gray-500">Circular:</span>
-            <span className="font-mono text-green-400">{circularVelocity.toFixed(2)} km/s</span>
+            <span className="font-mono text-green-400">{circularVelocity.toFixed(2)} u/t</span>
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">Escape:</span>
-            <span className="font-mono text-red-400">{escapeVelocity.toFixed(2)} km/s</span>
+            <span className="font-mono text-red-400">{escapeVelocity.toFixed(2)} u/t</span>
           </div>
         </div>
       </div>
@@ -270,13 +270,16 @@ export default function GravitationalOrbitsPage() {
 
       <DataGrid
         data={{
-          distance: { value: data.distance, unit: "AU", color: "#3b82f6", decimals: 2 },
-          velocity: { value: data.velocity, unit: "km/s", color: "#22c55e", decimals: 2 },
-          escapeVelocity: { value: data.escapeVelocity, unit: "km/s", color: "#ef4444", decimals: 2 },
-          period: { value: data.period === Infinity ? 0 : data.period, unit: "yr", color: "#8b5cf6", decimals: data.period === Infinity ? 0 : 2 },
+          distance: { value: data.distance, unit: "u", color: "#3b82f6", decimals: 2 },
+          velocity: { value: data.velocity, unit: "u/t", color: "#22c55e", decimals: 2 },
+          escapeVelocity: { value: data.escapeVelocity, unit: "u/t", color: "#ef4444", decimals: 2 },
+          period: { value: data.period === Infinity ? 0 : data.period, unit: "t", color: "#8b5cf6", decimals: data.period === Infinity ? 0 : 2 },
         }}
         columns={2}
       />
+      <div className="text-[11px] text-amber-300/90 text-center mt-1">
+        Normalized simulation units (G = 1; not SI)
+      </div>
       {data.period === Infinity && (
         <div className="text-xs text-gray-500 italic text-center mt-1">
           Period: ∞ (unbound orbit)
@@ -290,15 +293,15 @@ export default function GravitationalOrbitsPage() {
         </div>
         <div className="p-2 bg-gray-800/50 rounded border border-gray-700/50">
           <span className="text-gray-500 block text-xs">Semi-Major Axis</span>
-          <div className="font-mono text-lime-400">{data.semiMajorAxis.toFixed(2)} AU</div>
+          <div className="font-mono text-lime-400">{data.semiMajorAxis.toFixed(2)} u</div>
         </div>
         <div className="p-2 bg-gray-800/50 rounded border border-gray-700/50">
           <span className="text-gray-500 block text-xs">Total Energy</span>
-          <div className="font-mono text-amber-400">{data.totalEnergy.toFixed(2)} J</div>
+          <div className="font-mono text-amber-400">{data.totalEnergy.toFixed(2)} norm E</div>
         </div>
         <div className="p-2 bg-gray-800/50 rounded border border-gray-700/50">
           <span className="text-gray-500 block text-xs">Angular Momentum</span>
-          <div className="font-mono text-purple-400">{data.angularMomentum.toFixed(2)} kg·m²/s</div>
+          <div className="font-mono text-purple-400">{data.angularMomentum.toFixed(2)} norm L</div>
         </div>
       </div>
 
@@ -309,11 +312,11 @@ export default function GravitationalOrbitsPage() {
           <div className="grid grid-cols-3 gap-2 text-xs">
             <div className="p-2 bg-gray-800/50 rounded">
               <span className="text-gray-500 block">Distance</span>
-              <div className="font-mono text-pink-400">{data.secondPlanetData.distance.toFixed(2)} AU</div>
+              <div className="font-mono text-pink-400">{data.secondPlanetData.distance.toFixed(2)} u</div>
             </div>
             <div className="p-2 bg-gray-800/50 rounded">
               <span className="text-gray-500 block">Velocity</span>
-              <div className="font-mono text-pink-400">{data.secondPlanetData.velocity.toFixed(2)} km/s</div>
+              <div className="font-mono text-pink-400">{data.secondPlanetData.velocity.toFixed(2)} u/t</div>
             </div>
             <div className="p-2 bg-gray-800/50 rounded">
               <span className="text-gray-500 block">Orbit</span>

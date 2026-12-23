@@ -275,11 +275,23 @@ test("local public asset references resolve, with known metadata gaps explicit",
     }
   }
 
-  const knownMissing = ["/apple-touch-icon.png", "/og-image.png"].sort();
+  const knownMissing = [];
   const missing = [...assetReferences]
     .filter((asset) => !existsSync(path.join(root, "public", asset.replace(/^\//, ""))))
     .sort();
   assert.deepEqual(missing, knownMissing);
+});
+
+test("Klein bottle satisfies closed orientation-reversing seam identification", async () => {
+  const scene = await read("src/experiments/topology-surfaces-scene.tsx");
+  assert.match(scene, /majorRadius \+ cosHalfU \* sinV - sinHalfU \* sin2V/);
+  assert.match(scene, /geometry\.dispose\(\)/);
+});
+
+test("gravitational orbits UI declares normalized G = 1 units instead of SI labels", async () => {
+  const page = await read("src/experiments/gravitational-orbits-page.tsx");
+  assert.match(page, /Normalized simulation units \(G = 1; not SI\)/);
+  assert.doesNotMatch(page, /unit:\s*"(?:AU|km\/s|yr)"/);
 });
 
 test("robots sitemap URL matches the canonical site and has an app route", async () => {

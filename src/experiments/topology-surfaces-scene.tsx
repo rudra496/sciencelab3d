@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback, useMemo } from "react";
+import { useRef, useState, useCallback, useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import * as THREE from "three";
@@ -148,22 +148,29 @@ export function TopologySceneComponent({
       geom.setIndex(indices);
       geom.computeVertexNormals();
     } else {
-      // Klein bottle - "figure-8" tube parameterization
+      // Closed figure-8 immersion of the Klein bottle in R^3:
+      // satisfies (2π, v) ≡ (0, 2π - v) and (u, 2π) ≡ (u, 0)
       const vertices: number[] = [];
       const indices: number[] = [];
-      const uSegs = resolution;
-      const vSegs = Math.max(8, Math.floor(resolution / 2));
+      const uSegs = resolution * 2;
+      const vSegs = resolution;
+      const majorRadius = 2.0;
 
       for (let i = 0; i <= uSegs; i++) {
         const u = (i / uSegs) * Math.PI * 2;
+        const halfU = u / 2;
+        const cosHalfU = Math.cos(halfU);
+        const sinHalfU = Math.sin(halfU);
+        const cosU = Math.cos(u);
+        const sinU = Math.sin(u);
         for (let j = 0; j <= vSegs; j++) {
           const v = (j / vSegs) * Math.PI * 2;
-          // Figure-8 Klein bottle
-          const r = 2.2 + 0.5 * Math.cos(u / 2);
-          const x = r * Math.cos(u);
-          const y = r * Math.sin(u);
-          const tubeRadius = 0.6;
-          const z = tubeRadius * Math.sin(u / 2) * Math.cos(v) + tubeRadius * Math.cos(u / 2) * Math.sin(v);
+          const sinV = Math.sin(v);
+          const sin2V = Math.sin(2 * v);
+          const radial = majorRadius + cosHalfU * sinV - sinHalfU * sin2V;
+          const x = radial * cosU;
+          const y = radial * sinU;
+          const z = sinHalfU * sinV + cosHalfU * sin2V;
           vertices.push(x, y, z);
         }
       }
@@ -185,6 +192,12 @@ export function TopologySceneComponent({
 
     return geom;
   }, [surfaceType, resolution]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
 
   // Surface colors and properties
   const surfaceConfig = useMemo(() => {
@@ -218,8 +231,8 @@ export function TopologySceneComponent({
   const wireframeLines = useMemo(() => {
     const posAttr = geometry.attributes.position;
     const lines: [number, number, number][][] = [];
-    const uSegs = surfaceType === "torus" ? resolution * 2 : resolution;
-    const vSegs = surfaceType === "torus" ? resolution : Math.max(8, Math.floor(resolution / 2));
+    const uSegs = surfaceType === "mobius" ? resolution : resolution * 2;
+    const vSegs = surfaceType === "mobius" ? Math.max(8, Math.floor(resolution / 2)) : resolution;
 
     // U-direction lines
     for (let j = 0; j <= vSegs; j += Math.max(1, Math.floor(vSegs / 12))) {
