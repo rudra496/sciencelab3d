@@ -54,7 +54,7 @@ function generateTitrationCurve(
   acidVolume: number,
   acidConc: number,
   baseConc: number,
-  acidType: string,
+  acidType: "HCl" | "CH3COOH",
   maxVolume: number
 ): { volume: number; ph: number }[] {
   const curve: { volume: number; ph: number }[] = [];
