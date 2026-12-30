@@ -131,7 +131,7 @@ Be respectful, inclusive, and constructive. We welcome everyone regardless of ex
 ## 👤 Contact
 
 - **Author:** [Rudra Sarker](https://rudrasarker.is-a.dev/site/)
-- **Email:** [rudrasarker125@gmail.com](mailto:rudrasarker125@gmail.com)
+- **Email:** [rudrasarker130@gmail.com](mailto:rudrasarker130@gmail.com)
 - **LinkedIn:** [linkedin.com/in/rudrasarker](https://www.linkedin.com/in/rudrasarker)
 - **GitHub:** [github.com/rudra496](https://github.com/rudra496)
 

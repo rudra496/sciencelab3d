@@ -199,7 +199,7 @@ Please read [CONTRIBUTING.md](./CONTRIBUTING.md) to get started.
 [![GitHub](https://img.shields.io/badge/GitHub-rudra496-181717?style=flat-square&logo=github)](https://github.com/rudra496)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-rudrasarker-0A66C2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/rudrasarker)
 [![Facebook](https://img.shields.io/badge/Facebook-Profile-1877F2?style=flat-square&logo=facebook)](https://www.facebook.com/share/1AHSdHLeoz/)
-[![Email](https://img.shields.io/badge/Email-rudrasarker125@gmail.com-D14836?style=flat-square&logo=gmail)](mailto:rudrasarker125@gmail.com)
+[![Email](https://img.shields.io/badge/Email-rudrasarker130@gmail.com-D14836?style=flat-square&logo=gmail)](mailto:rudrasarker130@gmail.com)
 
 ---
 
