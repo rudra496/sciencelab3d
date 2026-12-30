@@ -186,7 +186,7 @@ Please read [CONTRIBUTING.md](./CONTRIBUTING.md) to get started.
 
 ## 🙏 Acknowledgements
 
-- Built with ❤️ by [Rudra Sarker](https://rudra496.github.io/site)
+- Built with ❤️ by [Rudra Sarker](https://rudrasarker.is-a.dev/site/)
 - Powered by the amazing open-source ecosystem
 
 ---
@@ -195,7 +195,7 @@ Please read [CONTRIBUTING.md](./CONTRIBUTING.md) to get started.
 
 **Rudra Sarker**
 
-[![Portfolio](https://img.shields.io/badge/Portfolio-rudra496.github.io/site-4f8fff?style=flat-square&logo=googlechrome)](https://rudra496.github.io/site)
+[![Portfolio](https://img.shields.io/badge/Portfolio-rudrasarker.is--a.dev-4f8fff?style=flat-square&logo=googlechrome)](https://rudrasarker.is-a.dev/site/)
 [![GitHub](https://img.shields.io/badge/GitHub-rudra496-181717?style=flat-square&logo=github)](https://github.com/rudra496)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-rudrasarker-0A66C2?style=flat-square&logo=linkedin)](https://www.linkedin.com/in/rudrasarker)
 [![Facebook](https://img.shields.io/badge/Facebook-Profile-1877F2?style=flat-square&logo=facebook)](https://www.facebook.com/share/1AHSdHLeoz/)

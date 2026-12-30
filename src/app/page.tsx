@@ -628,7 +628,7 @@ export default function Home() {
               <h4 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3">Connect</h4>
               <div className="flex gap-3 flex-wrap">
                 <a
-                  href="https://rudra496.github.io/site"
+                  href="https://rudrasarker.is-a.dev/site/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 px-3 py-1.5 glass rounded-full text-gray-400 hover:text-white hover:scale-105 transition-all duration-200 text-sm"
@@ -676,7 +676,7 @@ export default function Home() {
             <p className="text-gray-600 mb-1">
               Built with ❤️ by{" "}
               <a
-                href="https://rudra496.github.io/site"
+                href="https://rudrasarker.is-a.dev/site/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-purple-400 hover:text-purple-300 transition-colors"
