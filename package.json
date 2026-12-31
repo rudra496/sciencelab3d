@@ -17,7 +17,7 @@
     "next": "16.4.5",
     "react": "^19.0.0",
     "react-dom": "^19.2.8",
-    "three": "^0.184.0",
+    "three": "^0.188.0",
     "troika-three-text": "0.52.4"
   },
   "devDependencies": {
@@ -25,7 +25,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.2.5",
-    "@types/three": "^0.184.1",
+    "@types/three": "^0.188.0",
     "postcss": "^8.5.25",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2"
