@@ -28,7 +28,7 @@
     "@types/three": "^0.184.1",
     "postcss": "^8.5.25",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "postcss": "^8.5.25",
